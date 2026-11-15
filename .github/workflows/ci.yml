@@ -1,0 +1,23 @@
+# ci.yml
+# every push and pull request: build everything with warnings as errors, then run every test
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build/cmake -DCMAKE_BUILD_TYPE=Release -DWARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build build/cmake --parallel
+
+      - name: Test
+        run: ctest --test-dir build/cmake --output-on-failure

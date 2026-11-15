@@ -1,0 +1,9 @@
+# build output (build.ps1 and CMake)
+build/
+
+# experiment output; the figures are kept
+out/*
+!out/figures/
+
+# editor settings
+.vscode/
