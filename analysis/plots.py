@@ -1,15 +1,17 @@
 # plots.py
-# reads the CSVs that build/study.exe writes into out/ and saves the figures into out/figures/
-# run from the repository root:  python analysis/plots.py
+# reads the CSVs that the study writes and saves the figures next to them in figures/
+# run from the repository root:  python analysis/plots.py            (reads out/)
+#                                 python analysis/plots.py out/fresh  (reads another study output folder)
 
 import csv
 import os
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-OUT = "out"
+OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
 FIG = os.path.join(OUT, "figures")
 os.makedirs(FIG, exist_ok=True)
 
@@ -227,6 +229,122 @@ def Fallback():
     Save(fig, "fig9_fallback.png")
 
 
+# 10. accelerometer calibration: safe landings by the bias error the earlier descent hands over
+def Imu():
+    rows = Read("e10_imu.csv")
+    fig, ax = plt.subplots(figsize=(5.0, 2.8))
+    cases = ((("frozen", "B three-state"), BLUE, "frozen, set B (one beam, coasts on the IMU)"),
+             (("cliff", "B three-state"), AQUA, "cliff, set B (unresolved)"),
+             (("frozen", "E three-state"), YELLOW, "frozen, set E (beam 2 takes over)"),
+             (("bias", "A latch (HAKUTO-R)"), ORANGE, "bias, latch rule"))
+    for (world, setup), color, label in cases:
+        sub = [r for r in rows if r["world"] == world and r["setup"] == setup]
+        mg = [float(r["handoff_bias_mps2"]) / 9.81e-3 for r in sub]
+        ax.plot(mg, [100.0 * float(r["safe"]) / float(r["runs"]) for r in sub], color=color, marker="o", markersize=5, label=label)
+    ax.set_xscale("log")
+    ax.set_xticks([0.03, 0.1, 0.3, 1.0], ["0.03", "0.1", "0.3", "1"])
+    ax.set_xlabel("accelerometer bias error handed over (mg)")
+    ax.set_ylabel("safe landings (%)")
+    ax.set_ylim(-3, 103)
+    ax.legend(loc="lower left", fontsize=7)
+    Save(fig, "fig10_imu.png")
+
+
+# 11. events right after the filter starts: right calls and safe landings by event time
+def Early():
+    rows = Read("e11_early.csv")
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.0, 2.8), sharey=True)
+    cases = ((("cliff", "C three-state"), BLUE, "cliff, set C"), (("cliff", "D three-state"), ORANGE, "cliff, set D"),
+             (("cliff", "E three-state"), AQUA, "cliff, set E"), (("bias", "E three-state"), YELLOW, "bias, set E"))
+    for (world, setup), color, label in cases:
+        sub = [r for r in rows if r["world"] == world and r["setup"] == setup]
+        t = [float(r["t_event"]) for r in sub]
+        left.plot(t, [100.0 * float(r["right"]) / float(r["runs"]) for r in sub], color=color, marker="o", markersize=5, label=label)
+        right.plot(t, [100.0 * float(r["safe"]) / float(r["runs"]) for r in sub], color=color, marker="o", markersize=5, label=label)
+    left.set_title("right calls (%)", loc="left", fontsize=9)
+    right.set_title("safe landings (%)", loc="left", fontsize=9)
+    for ax in (left, right):
+        ax.set_xlabel("event time after the filter starts (s)")
+        ax.set_ylim(-3, 103)
+    left.legend(loc="center right", fontsize=7)
+    Save(fig, "fig11_early.png")
+
+
+# 12. event size against event time, closed loop: worst touchdown speed in every cell
+def EventGrid():
+    rows = Read("e12_event_grid.csv")
+    labels = []
+    grid = []
+    unsafe = []
+    times = sorted({float(r["t_event"]) for r in rows})
+    keys = []
+    for r in rows:
+        key = (r["world"], r["setup"], r["size_m"])
+        if key not in keys:
+            keys.append(key)
+    for world, setup, size in keys:
+        sub = {float(r["t_event"]): r for r in rows if (r["world"], r["setup"], r["size_m"]) == (world, setup, size)}
+        size_text = "" if world == "frozen" else f", {float(size):g} m"
+        labels.append(f"{world}, set {setup[0]}{size_text}")
+        grid.append([float(sub[t]["max_impact_mps"]) for t in times])
+        unsafe.append([float(sub[t]["safe"]) < float(sub[t]["runs"]) for t in times])
+    fig, ax = plt.subplots(figsize=(4.6, 0.24 * len(keys) + 1.0))
+    im = ax.imshow(grid, cmap="Blues", vmin=0, vmax=3, aspect="auto")
+    ax.set_xticks(range(len(times)), [f"{t:g} s" for t in times])
+    ax.set_yticks(range(len(labels)), labels, fontsize=7)
+    ax.grid(False)
+    for i in range(len(labels)):
+        for j in range(len(times)):
+            v = grid[i][j]
+            text = f"{v:.1f}" + ("*" if unsafe[i][j] else "")
+            ax.text(j, i, text, ha="center", va="center", fontsize=6.5, color="white" if v > 1.8 else INK)
+    ax.set_xlabel("event time")
+    ax.set_title("worst touchdown (m/s), limit 3 m/s; * = a run not safe", loc="left", fontsize=9)
+    fig.colorbar(im, ax=ax, shrink=0.6, label="m/s")
+    Save(fig, "fig12_event_grid.png")
+
+
+# 13. 6-DOF flight on the 40 m cliff, side view: the latch rule against map + beam 2, with the lander's attitude
+def Flight():
+    import math
+    latch = Read("flight_cliff_latch.csv")
+    both = Read("flight_cliff_E.csv")
+    x0 = float(both[0]["ground_x0"])
+    step = float(both[0]["ground_step"])
+
+    fig, (top, bot) = plt.subplots(2, 1, figsize=(6.4, 5.0), gridspec_kw={"height_ratios": [2.2, 1]})
+    xmax = max(max(float(r["x"]) for r in rows) for rows in (latch, both)) + 40
+    top.fill_between([-20, x0, x0, xmax], [0, 0, step, step], -80, color=GRID, linewidth=0)
+    top.plot([-20, x0, x0, xmax], [0, 0, step, step], color=MUTED, linewidth=1)
+    for rows, color, label in ((latch, ORANGE, "latch (HAKUTO-R rule)"), (both, BLUE, "three-state, map + beam 2")):
+        xs = [float(r["x"]) for r in rows]
+        zs = [float(r["z"]) for r in rows]
+        top.plot(xs, zs, color=color, label=label)
+        # body axis every 3 s, drawn long enough to read the tilt
+        for r in rows[::30]:
+            qw, qx, qy, qz = (float(r[k]) for k in ("qw", "qx", "qy", "qz"))
+            ux = 2.0 * (qx * qz + qw * qy)
+            uz = 1.0 - 2.0 * (qx * qx + qy * qy)
+            px, pz = float(r["x"]), float(r["z"])
+            top.plot([px - 18 * ux, px + 18 * ux], [pz - 18 * uz, pz + 18 * uz], color=color, linewidth=2.6, solid_capstyle="round")
+    top.set_xlim(-20, xmax)
+    top.set_ylim(-60, 640)
+    top.set_ylabel("height (m)")
+    top.set_title("6-DOF flight over a 40 m cliff, lander axis every 3 s", loc="left", fontsize=9)
+    top.legend(loc="upper right")
+
+    for rows, color in ((latch, ORANGE), (both, BLUE)):
+        t = [float(r["t"]) for r in rows]
+        bot.plot(t, [math.hypot(float(r["vx"]), float(r["vy"])) for r in rows], color=color, linewidth=1.4, linestyle="--")
+        bot.plot(t, [-float(r["vz"]) for r in rows], color=color)
+    bot.axhline(3, color=MUTED, linestyle=":", linewidth=1)
+    bot.text(1, 3.6, "safe touchdown limit, 3 m/s", color=MUTED, fontsize=7)
+    bot.set_xlabel("time (s)")
+    bot.set_ylabel("speed (m/s)")
+    bot.set_title("descent speed (solid) and horizontal speed (dashed)", loc="left", fontsize=8)
+    Save(fig, "fig13_flight.png")
+
+
 if __name__ == "__main__":
     TimeSeries()
     MapBoundary()
@@ -237,3 +355,7 @@ if __name__ == "__main__":
     Stress()
     Landing()
     Fallback()
+    Imu()
+    Early()
+    EventGrid()
+    Flight()

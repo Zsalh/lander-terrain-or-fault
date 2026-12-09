@@ -7,6 +7,7 @@ This is a C++ simulation of that decision. When a range reading jumps, did the g
 - **Discriminator.** A jump detector on the Kalman filter innovation, plus three tests: frozen sensor (range rate vs filter speed), onboard map within its error bounds, and a second beam looking ahead along the track.
 - **Decision machine.** Terrain / SensorFault / Unresolved, with revisiting. Compared against the HAKUTO-R rule (reject on the first jump, never look back).
 - **Closed loop.** A descent controller flies on each rule's estimate, and every rule is scored on touchdown speed.
+- **6-DOF flight.** The same onboard software flying a rigid-body lander: quaternion attitude, attitude thrusters, propellant burn, body-fixed slant beams, and guidance that brakes from 30 m/s to a landing target. Safe means vertical speed, horizontal speed and tilt are all within limits.
 
 ## Results
 
@@ -20,8 +21,10 @@ This is a C++ simulation of that decision. When a range reading jumps, did the g
 | sensor bias | map / second beam / both | 100% |
 | frozen sensor | history / map / second beam | 100% |
 | cliff missing from the map | map + second beam | 100% (no wrong call) |
+| cliff, 6-DOF | HAKUTO-R rule | 0% (engine cut ~39 m up, 12.9 m/s impact) |
+| cliff, 6-DOF | map / second beam / both | 100% (median miss under 4 m) |
 
-![Closed-loop landing on a 40 m cliff](out/figures/fig8_landing.png)
+![6-DOF flight over a 40 m cliff](out/figures/fig13_flight.png)
 
 Background and related work: [docs/related_work.md](docs/related_work.md).
 
@@ -36,3 +39,5 @@ python analysis/plots.py
 ```
 
 On Windows with g++: `.\build.ps1 study`.
+
+The study takes `--seeds N`, `--first N` and `--out DIR`, e.g. a check on seeds outside the ones the controllers were tuned on: `study --seeds 2000 --first 1001 --out out/fresh`, then `python analysis/plots.py out/fresh`.

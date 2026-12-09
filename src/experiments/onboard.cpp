@@ -70,6 +70,17 @@ OnboardRow OnboardStep(OnboardState& ob, const Measurement& m, const Verdict* fo
     }
     double hPred = ob.Filter.H;
 
+    // current beam geometry, when it changes from step to step. A hovering lander has no ground speed,
+    // so it is held at 1 m/s: the timing test's lead (spacing / speed) stays finite.
+    if (m.GroundSpeed >= 0.0)
+    {
+        ob.Disc.Cfg.GroundSpeed = max(m.GroundSpeed, 1.0);
+    }
+    if (m.BeamSpacing >= 0.0)
+    {
+        ob.Disc.Cfg.BeamSpacing = m.BeamSpacing;
+    }
+
     // the jump tests run on the prediction, before this step's range can pull the filter toward itself
     Verdict v = DiscriminatorStep(ob.Disc, m.X, m.Z1, m.Z2, hPred, ob.Filter.V);
     if (forced != nullptr)

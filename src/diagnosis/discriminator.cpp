@@ -172,7 +172,7 @@ Verdict MapTest(const Discriminator& d)
 
     // look far enough either side of the onset to cover the position error and the detection delay
     double xOnset = d.Positions[e.Onset];
-    double w = d.Map.PositionError + c.GroundSpeed * c.Dt * (c.JumpN + c.ConfirmN);
+    double w = d.Map.PositionError + d.Speeds[e.Onset] * c.Dt * (c.JumpN + c.ConfirmN);
 
     // a drop in the ground makes the range jump up, so the predicted jump is ground before minus ground after
     double mapJump = MapHeight(d.Map, xOnset - w) - MapHeight(d.Map, xOnset + w);
@@ -198,7 +198,7 @@ Verdict TimingTest(const Discriminator& d)
     const DiscriminatorConfig& c = d.Cfg;
     int o1 = d.Beam1.Events.back().Onset;
     int k = (int)d.Ranges.size() - 1;
-    int lead = (int)round(c.BeamSpacing / c.GroundSpeed / c.Dt);
+    int lead = d.Leads[o1];
     int tol = c.TimingTolN;
 
     bool found = false;
@@ -242,6 +242,8 @@ Verdict DiscriminatorStep(Discriminator& d, double x, double z1, double z2, doub
 {
     d.Ranges.push_back(z1);
     d.Positions.push_back(x);
+    d.Speeds.push_back(d.Cfg.GroundSpeed);
+    d.Leads.push_back((d.Cfg.GroundSpeed > 0.0) ? (int)round(d.Cfg.BeamSpacing / d.Cfg.GroundSpeed / d.Cfg.Dt) : 0);
     d.Frozen = false;
 
     // residual: how far the range is from what flat ground at height hEst would give

@@ -15,6 +15,11 @@ struct Measurement
     double AImu; // accelerometer reading over the last step (m/s^2)
     double Z1;
     double Z2;
+
+    // 6-DOF only: the beam footprints' current ground speed and spacing, which change as the lander brakes and tilts.
+    // Negative means fixed, and the values in the discriminator config are used.
+    double GroundSpeed = -1.0;
+    double BeamSpacing = -1.0;
 };
 
 struct OnboardConfig

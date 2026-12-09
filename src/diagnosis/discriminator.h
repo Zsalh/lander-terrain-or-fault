@@ -73,6 +73,12 @@ struct Discriminator
     JumpDetector Beam2;
     std::vector<double> Ranges; // raw beam 1 readings
     std::vector<double> Positions; // along-track position at each sample
+
+    // beam geometry at each sample: a jump is judged on the geometry when it happened, which in 6-DOF can be
+    // far from the geometry now. Lead = steps between beam 2 and beam 1 crossing the same ground.
+    std::vector<int> Leads;
+    std::vector<double> Speeds; // ground speed of the beam footprint (m/s)
+
     bool Frozen = false; // the latest verdict came from the frozen test: the beam has stopped following the ground
 };
 

@@ -25,11 +25,15 @@ endif()
 
 # truth, sensors and the open-loop sim
 add_library(core STATIC
+    src/math/vec3.cpp
     src/truth/descent.cpp
     src/truth/terrain.cpp
+    src/truth/vehicle.cpp
     src/sensors/noise.cpp
     src/sensors/imu.cpp
+    src/sensors/imu3.cpp
     src/sensors/range.cpp
+    src/sensors/slantrange.cpp
     src/sensors/terrainmap.cpp
     src/experiments/sim.cpp
     src/experiments/scenarios.cpp
@@ -46,10 +50,13 @@ add_library(onboard STATIC
 )
 target_link_libraries(onboard PUBLIC core)
 
-# descent control and the closed loop
+# descent control, guidance, attitude control and the closed loops (1-D and 6-DOF)
 add_library(closed STATIC
     src/control/descent_control.cpp
+    src/control/attitude_control.cpp
+    src/control/guidance.cpp
     src/experiments/landing.cpp
+    src/experiments/flight.cpp
 )
 target_link_libraries(closed PUBLIC onboard)
 
@@ -73,11 +80,19 @@ target_link_libraries(test_decision PRIVATE onboard)
 add_executable(test_discriminator tests/test_discriminator.cpp)
 target_link_libraries(test_discriminator PRIVATE onboard)
 
+add_executable(test_onboard tests/test_onboard.cpp)
+target_link_libraries(test_onboard PRIVATE onboard)
+
 add_executable(test_control tests/test_control.cpp)
 target_link_libraries(test_control PRIVATE closed)
+
+add_executable(test_6dof tests/test_6dof.cpp)
+target_link_libraries(test_6dof PRIVATE closed)
 
 add_test(NAME identical COMMAND test_identical)
 add_test(NAME filter COMMAND test_filter)
 add_test(NAME decision COMMAND test_decision)
 add_test(NAME discriminator COMMAND test_discriminator)
+add_test(NAME onboard COMMAND test_onboard)
 add_test(NAME control COMMAND test_control)
+add_test(NAME 6dof COMMAND test_6dof)

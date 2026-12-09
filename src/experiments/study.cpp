@@ -2,17 +2,21 @@
 // runs every experiment and writes one summary CSV per experiment into out/
 
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
+#include "flight.h"
 #include "landing.h"
 #include "runner.h"
 #include "scenarios.h"
 using namespace std;
 
-const int Seeds = 200; // Monte Carlo runs per setup
+int Seeds = 200; // Monte Carlo runs per setup (--seeds)
+unsigned FirstSeed = 1; // first random seed (--first); the controller was tuned on seeds 1-200
+string OutDir = "out/"; // where the CSVs go (--out)
 const double MapH = 5.0; // default imperfect map: 5 m height error, 20 m position error
 const double MapX = 20.0;
 const double Spacing = 25.0; // default beam 2 spacing (m), 0.5 s ahead at 50 m/s
@@ -83,7 +87,7 @@ template <typename Edit>
 Summary RunMany(World w, double d, const Setup& u, Edit edit)
 {
     Summary sum;
-    for (unsigned seed = 1; seed <= Seeds; seed++)
+    for (unsigned seed = FirstSeed; seed < FirstSeed + Seeds; seed++)
     {
         Scenario s = MakeWorld(w, d, seed);
         ApplySetup(s, u);
@@ -134,7 +138,7 @@ void InfoSets()
         {"oracle (sees truth)", InfoSet::A, Policy::ThreeState, true}};
     World worlds[] = {World::Cliff, World::Bias, World::Frozen, World::Nominal};
 
-    ofstream csv("out/e1_infosets.csv");
+    ofstream csv(OutDir + "e1_infosets.csv");
     WriteSummaryHeader(csv, "world,setup");
 
     cout << "\nE1  information sets, 40 m event at t = 5 s, " << Seeds << " runs each\n";
@@ -166,7 +170,7 @@ void InfoSets()
 // E2: how much range noise before the 40 m jump can't be read any more
 void NoiseSweep()
 {
-    ofstream csv("out/e2_noise.csv");
+    ofstream csv(OutDir + "e2_noise.csv");
     WriteSummaryHeader(csv, "setup,world,sigma_range");
     vector<Setup> setups = {{"C", InfoSet::C, Policy::ThreeState}, {"D", InfoSet::D, Policy::ThreeState, false, true, false}};
     double sigmas[] = {0.5, 1, 2, 3, 4, 5, 6, 8};
@@ -200,7 +204,7 @@ void NoiseSweep()
 // E3: map height error against jump size (set C) -- the boundary map
 void MapSweep()
 {
-    ofstream csv("out/e3_map_height.csv");
+    ofstream csv(OutDir + "e3_map_height.csv");
     WriteSummaryHeader(csv, "world,d,map_height_error");
     Setup u = {"C", InfoSet::C, Policy::ThreeState};
     double sizes[] = {10, 20, 30, 40, 60, 80};
@@ -235,7 +239,7 @@ void MapSweep()
 // E4: frozen sensor against descent rate (set B) -- slow descents look like sloped ground
 void FrozenSweep()
 {
-    ofstream csv("out/e4_frozen_vz.csv");
+    ofstream csv(OutDir + "e4_frozen_vz.csv");
     WriteSummaryHeader(csv, "vz");
     Setup u = {"B", InfoSet::B, Policy::ThreeState};
     double rates[] = {1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20};
@@ -257,7 +261,7 @@ void FrozenSweep()
 // E5: beam spacing (set D) with independent and shared faults
 void SpacingSweep()
 {
-    ofstream csv("out/e5_spacing.csv");
+    ofstream csv(OutDir + "e5_spacing.csv");
     WriteSummaryHeader(csv, "case,spacing_m");
     double spacings[] = {0, 2.5, 5, 10, 15, 20, 25, 40, 80};
 
@@ -299,7 +303,7 @@ void SpacingSweep()
 // E6: recovery -- a cliff at 5 s, then the sensor freezes at 12 s
 void RecoverySweep()
 {
-    ofstream csv("out/e6_recovery.csv");
+    ofstream csv(OutDir + "e6_recovery.csv");
     WriteSummaryHeader(csv, "setup");
     vector<Setup> setups = {
         {"B three-state", InfoSet::B, Policy::ThreeState},
@@ -315,7 +319,7 @@ void RecoverySweep()
     for (const Setup& u : setups)
     {
         Summary sum;
-        for (unsigned seed = 1; seed <= Seeds; seed++)
+        for (unsigned seed = FirstSeed; seed < FirstSeed + Seeds; seed++)
         {
             Scenario s = CliffThenFrozen(40, 5, 12, seed);
             ApplySetup(s, u);
@@ -330,7 +334,7 @@ void RecoverySweep()
 // E7: map position error (set C)
 void PositionSweep()
 {
-    ofstream csv("out/e7_map_position.csv");
+    ofstream csv(OutDir + "e7_map_position.csv");
     WriteSummaryHeader(csv, "world,map_position_error");
     Setup u = {"C", InfoSet::C, Policy::ThreeState};
     double errors[] = {0, 10, 20, 50, 100, 200};
@@ -357,7 +361,7 @@ void PositionSweep()
 // is left off the map entirely. Set E (map + second beam) is the check on whether a second source catches it.
 void StressSweep()
 {
-    ofstream csv("out/e8_stress.csv");
+    ofstream csv(OutDir + "e8_stress.csv");
     WriteSummaryHeader(csv, "test,setup,world,param");
     vector<Setup> setups = {
         {"C", InfoSet::C, Policy::ThreeState},
@@ -458,7 +462,7 @@ LandingSummary LandMany(World w, double d, const Setup& u, bool bracket, bool un
     LandingSummary sum;
     ControlConfig ctl;
     ctl.Bracket = bracket;
-    for (unsigned seed = 1; seed <= Seeds; seed++)
+    for (unsigned seed = FirstSeed; seed < FirstSeed + Seeds; seed++)
     {
         Scenario s = MakeWorld(w, d, seed);
         ApplySetup(s, u);
@@ -485,7 +489,7 @@ LandingSummary LandMany(World w, double d, const Setup& u, bool bracket = true, 
 
 void LandingSweep()
 {
-    ofstream csv("out/e9_landing.csv");
+    ofstream csv(OutDir + "e9_landing.csv");
     csv << "world,setup,fallback,runs,landed,safe,median_impact_mps,max_impact_mps,median_cutoff_agl_m,median_touchdown_s\n";
     vector<Setup> setups = {
         {"A latch (HAKUTO-R)", InfoSet::A, Policy::Latch},
@@ -548,7 +552,7 @@ void LandingSweep()
 // nothing but the IMU for height and speed, so the bias left over from the earlier descent's calibration decides them.
 void ImuSweep()
 {
-    ofstream csv("out/e10_imu.csv");
+    ofstream csv(OutDir + "e10_imu.csv");
     csv << "world,setup,handoff_bias_mps2,runs,landed,safe,median_impact_mps,max_impact_mps,median_touchdown_s\n";
 
     struct ImuCase
@@ -594,7 +598,7 @@ void ImuSweep()
 // before it can't be seen. Cells are right calls (open loop) / safe landings (closed loop).
 void EarlySweep()
 {
-    ofstream csv("out/e11_early.csv");
+    ofstream csv(OutDir + "e11_early.csv");
     csv << "world,setup,t_event,runs,right,wrong,safe\n";
 
     struct EarlyCase
@@ -642,6 +646,74 @@ void EarlySweep()
     }
 }
 
+// E12: event size against event time for the proposed setups, closed loop. Checks that the E9 results
+// don't depend on the one 40 m, t = 5 s case they were run on.
+void EventGrid()
+{
+    ofstream csv(OutDir + "e12_event_grid.csv");
+    csv << "world,setup,unmapped,size_m,t_event,runs,landed,safe,max_impact_mps\n";
+
+    struct GridCase
+    {
+        World W;
+        Setup U;
+        bool Unmapped;
+    };
+    Setup b = {"B three-state", InfoSet::B, Policy::ThreeState};
+    Setup c = {"C three-state", InfoSet::C, Policy::ThreeState};
+    Setup d = {"D three-state", InfoSet::D, Policy::ThreeState, false, true, false};
+    Setup e = {"E three-state", InfoSet::E, Policy::ThreeState, false, true, false};
+    vector<GridCase> cases = {
+        {World::Cliff, c, false}, {World::Cliff, d, false}, {World::Cliff, e, false},
+        {World::Cliff, c, true}, {World::Cliff, e, true},
+        {World::Bias, c, false}, {World::Bias, d, false}, {World::Bias, e, false},
+        {World::Frozen, b, false}, {World::Frozen, c, false}, {World::Frozen, d, false}, {World::Frozen, e, false}};
+    double sizes[] = {10, 20, 40, 80};
+    double times[] = {2, 5, 10, 20};
+
+    cout << "\nE12 event size and time, closed loop: safe landings / worst touchdown (m/s) by event time\n";
+    cout << left << setw(10) << "world" << setw(22) << "setup" << setw(10) << "size";
+    for (double t : times)
+    {
+        cout << setw(14) << (Fixed1(t) + " s");
+    }
+    cout << "\n";
+
+    for (const GridCase& k : cases)
+    {
+        for (double size : sizes)
+        {
+            // a frozen sensor has no size
+            if (k.W == World::Frozen && size != 40)
+            {
+                continue;
+            }
+            string world = k.Unmapped ? "unmapped" : WorldName(k.W);
+            string sizeText = (k.W == World::Frozen) ? "-" : Fixed1(size);
+            cout << left << setw(10) << world << setw(22) << k.U.Name << setw(10) << sizeText;
+            for (double t : times)
+            {
+                auto at = [t](Scenario& s)
+                {
+                    if (s.Ground.Type == TerrainType::Step)
+                    {
+                        s.Ground.X0 = TrackPosition(s.Path, t);
+                    } else
+                    {
+                        s.PlantedFault.TStart = t;
+                    }
+                };
+                LandingSummary sum = LandMany(k.W, size, k.U, true, k.Unmapped, at);
+                double worst = sum.Impacts.empty() ? -1.0 : *max_element(sum.Impacts.begin(), sum.Impacts.end());
+                csv << world << "," << k.U.Name << "," << k.Unmapped << "," << size << "," << t << "," << sum.Runs << ","
+                    << sum.Landed << "," << sum.Safe << "," << worst << "\n";
+                cout << setw(14) << (Pct(sum.Safe, sum.Runs) + " " + Fixed1(worst));
+            }
+            cout << "\n";
+        }
+    }
+}
+
 // a few single runs logged step by step for the time-series plots
 void ExampleLogs()
 {
@@ -652,11 +724,11 @@ void ExampleLogs()
         Setup U;
     };
     vector<Example> examples = {
-        {"out/run_cliff_latch.csv", World::Cliff, {"", InfoSet::A, Policy::Latch}},
-        {"out/run_cliff_A.csv", World::Cliff, {"", InfoSet::A, Policy::ThreeState}},
-        {"out/run_cliff_C.csv", World::Cliff, {"", InfoSet::C, Policy::ThreeState}},
-        {"out/run_bias_C.csv", World::Bias, {"", InfoSet::C, Policy::ThreeState}},
-        {"out/run_frozen_B.csv", World::Frozen, {"", InfoSet::B, Policy::ThreeState}}};
+        {"run_cliff_latch.csv", World::Cliff, {"", InfoSet::A, Policy::Latch}},
+        {"run_cliff_A.csv", World::Cliff, {"", InfoSet::A, Policy::ThreeState}},
+        {"run_cliff_C.csv", World::Cliff, {"", InfoSet::C, Policy::ThreeState}},
+        {"run_bias_C.csv", World::Bias, {"", InfoSet::C, Policy::ThreeState}},
+        {"run_frozen_B.csv", World::Frozen, {"", InfoSet::B, Policy::ThreeState}}};
 
     for (const Example& ex : examples)
     {
@@ -664,19 +736,19 @@ void ExampleLogs()
         ApplySetup(s, ex.U);
         vector<LogRow> truth = RunSim(s);
         vector<OnboardRow> onboard = RunOnboard(SensorsOnly(truth), ConfigFor(s, ex.U.Set, ex.U.Rule), BuildMap(s));
-        WriteRunLog(truth, onboard, ex.File);
+        WriteRunLog(truth, onboard, OutDir + ex.File);
     }
 
     // closed-loop landings on the 40 m cliff: the HAKUTO-R rule against the map
     vector<Example> landings = {
-        {"out/land_cliff_latch.csv", World::Cliff, {"", InfoSet::A, Policy::Latch}},
-        {"out/land_cliff_C.csv", World::Cliff, {"", InfoSet::C, Policy::ThreeState}}};
+        {"land_cliff_latch.csv", World::Cliff, {"", InfoSet::A, Policy::Latch}},
+        {"land_cliff_C.csv", World::Cliff, {"", InfoSet::C, Policy::ThreeState}}};
     for (const Example& ex : landings)
     {
         Scenario s = MakeWorld(ex.W, 40, 1);
         ApplySetup(s, ex.U);
         LandingResult r = RunLanding(s, ConfigFor(s, ex.U.Set, ex.U.Rule), ControlConfig{}, 200.0, true);
-        WriteLandingLog(r, ex.File);
+        WriteLandingLog(r, OutDir + ex.File);
     }
 
     // cliff left off the map, set E stays unresolved: the midpoint fallback against the bracket fallback
@@ -689,21 +761,145 @@ void ExampleLogs()
         ControlConfig ctl;
         ctl.Bracket = bracket;
         LandingResult r = RunLanding(s, ConfigFor(s, e.Set, e.Rule), ctl, 200.0, true);
-        WriteLandingLog(r, bracket ? "out/land_unmapped_E_bracket.csv" : "out/land_unmapped_E_midpoint.csv");
+        WriteLandingLog(r, OutDir + (bracket ? "land_unmapped_E_bracket.csv" : "land_unmapped_E_midpoint.csv"));
+    }
+
+    // 6-DOF flights on the 40 m cliff, for the trajectory plot and the 3D replay
+    struct FlightExample
+    {
+        string File;
+        Setup U;
+        bool Unmapped;
+    };
+    FlightConfig fc;
+    vector<FlightExample> flights = {
+        {"flight_cliff_latch.csv", {"", InfoSet::A, Policy::Latch}, false},
+        {"flight_cliff_E.csv", e, false},
+        {"flight_unmapped_E.csv", e, true}};
+    for (const FlightExample& ex : flights)
+    {
+        Scenario s = MakeWorld(World::Cliff, 40, 1);
+        ApplySetup(s, ex.U);
+        s.MapMissesFeature = ex.Unmapped;
+        s = ToFlight(s, fc);
+        FlightResult r = RunFlight(s, ConfigFor(s, ex.U.Set, ex.U.Rule), ControlConfig{}, fc, 200.0, true);
+        WriteFlightLog(r, s, OutDir + ex.File);
     }
 }
 
-int main()
+// E13: the closed loop again in 6-DOF. The lander brakes from 30 m/s downrange to a target while descending,
+// tilting to steer, with body-fixed slant beams. A touchdown is safe only if vertical speed, horizontal speed
+// and tilt are all within limits.
+void FlightSweep()
 {
+    ofstream csv(OutDir + "e13_flight.csv");
+    csv << "world,setup,runs,landed,safe,max_vertical_mps,max_horizontal_mps,max_tilt_deg,median_miss_m,"
+        << "median_cutoff_agl_m,median_touchdown_s,median_fuel_kg\n";
+    FlightConfig fc;
+    vector<Setup> setups = {
+        {"A latch (HAKUTO-R)", InfoSet::A, Policy::Latch},
+        {"A never decide", InfoSet::A, Policy::NeverDecide},
+        {"B three-state", InfoSet::B, Policy::ThreeState},
+        {"C three-state", InfoSet::C, Policy::ThreeState},
+        {"D three-state", InfoSet::D, Policy::ThreeState, false, true, false},
+        {"E three-state", InfoSet::E, Policy::ThreeState, false, true, false}};
+
+    cout << "\nE13 6-DOF closed loop, 40 m event at t = 5 s, " << Seeds << " runs each\n";
+    cout << "    safe = vertical <= " << fc.SafeVertical << " m/s, horizontal <= " << fc.SafeHorizontal
+         << " m/s, tilt <= " << fc.SafeTilt << " deg at touchdown\n";
+    cout << left << setw(10) << "world" << setw(22) << "setup" << " safe   vert   horiz  tilt   miss    cut at   touchdown\n";
+
+    auto Row = [&](World w, const Setup& u, bool unmapped)
     {
-        ofstream probe("out/.probe");
-        if (!probe)
+        int landed = 0;
+        int safe = 0;
+        double maxV = 0.0;
+        double maxH = 0.0;
+        double maxTilt = 0.0;
+        vector<double> miss;
+        vector<double> cut;
+        vector<double> times;
+        vector<double> fuel;
+        for (unsigned seed = FirstSeed; seed < FirstSeed + Seeds; seed++)
         {
-            cout << "could not write to out/ (does the folder exist?)" << endl;
+            Scenario s = MakeWorld(w, 40, seed);
+            ApplySetup(s, u);
+            s.MapMissesFeature = unmapped;
+            s = ToFlight(s, fc);
+            FlightResult r = RunFlight(s, ConfigFor(s, u.Set, u.Rule), ControlConfig{}, fc);
+            safe += r.Safe ? 1 : 0;
+            if (r.Landed)
+            {
+                landed++;
+                maxV = max(maxV, r.VerticalSpeed);
+                maxH = max(maxH, r.HorizontalSpeed);
+                maxTilt = max(maxTilt, r.Tilt);
+                miss.push_back(r.Miss);
+                cut.push_back(r.CutoffAgl);
+                times.push_back(r.Time);
+                fuel.push_back(r.FuelUsed);
+            }
+        }
+        string world = unmapped ? "unmapped" : WorldName(w);
+        csv << world << "," << u.Name << "," << Seeds << "," << landed << "," << safe << "," << maxV << "," << maxH << ","
+            << maxTilt << "," << Median(miss) << "," << Median(cut) << "," << Median(times) << "," << Median(fuel) << "\n";
+        cout << left << setw(10) << world << setw(22) << u.Name << Pct(safe, Seeds) << "   " << setw(7) << Fixed1(maxV)
+             << setw(7) << Fixed1(maxH) << setw(7) << Fixed1(maxTilt) << setw(8) << Fixed1(Median(miss)) << setw(9)
+             << Fixed1(Median(cut)) << Fixed1(Median(times)) << " s\n";
+    };
+
+    for (World w : {World::Nominal, World::Cliff, World::Bias, World::Frozen})
+    {
+        for (const Setup& u : setups)
+        {
+            Row(w, u, false);
+        }
+    }
+    for (const Setup& u : {setups[3], setups[5]})
+    {
+        Row(World::Cliff, u, true);
+    }
+}
+
+// options: --seeds N (runs per setup), --first N (first seed), --out DIR (output folder)
+// e.g. a fresh-seed check outside the seeds the controller was tuned on:  study --seeds 2000 --first 1001 --out out/fresh
+int main(int argc, char** argv)
+{
+    for (int i = 1; i + 1 < argc; i += 2)
+    {
+        string flag = argv[i];
+        if (flag == "--seeds")
+        {
+            Seeds = atoi(argv[i + 1]);
+        } else if (flag == "--first")
+        {
+            FirstSeed = (unsigned)atoi(argv[i + 1]);
+        } else if (flag == "--out")
+        {
+            OutDir = string(argv[i + 1]) + "/";
+        } else
+        {
+            cout << "unknown option " << flag << " (use --seeds, --first, --out)" << endl;
             return 1;
         }
     }
-    remove("out/.probe");
+    if (Seeds < 1)
+    {
+        cout << "--seeds has to be at least 1" << endl;
+        return 1;
+    }
+
+    {
+        ofstream probe(OutDir + ".probe");
+        if (!probe)
+        {
+            cout << "could not write to " << OutDir << " (does the folder exist?)" << endl;
+            return 1;
+        }
+    }
+    remove((OutDir + ".probe").c_str());
+
+    cout << "seeds " << FirstSeed << " to " << FirstSeed + Seeds - 1 << ", writing to " << OutDir << endl;
 
     InfoSets();
     NoiseSweep();
@@ -716,8 +912,10 @@ int main()
     LandingSweep();
     ImuSweep();
     EarlySweep();
+    EventGrid();
+    FlightSweep();
     ExampleLogs();
 
-    cout << "\nsummaries written to out/e1_*.csv through out/e11_*.csv" << endl;
+    cout << "\nsummaries written to " << OutDir << "e1_*.csv through " << OutDir << "e13_*.csv" << endl;
     return 0;
 }
