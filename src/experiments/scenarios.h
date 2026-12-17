@@ -1,5 +1,3 @@
-// scenarios.h
-
 #pragma once
 #include "sim.h"
 

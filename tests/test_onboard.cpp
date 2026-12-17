@@ -1,8 +1,3 @@
-// test_onboard.cpp
-// what the onboard side does with the range once a jump is in question:
-// unresolved, the shifted range has to keep the speed honest and the two height guesses have to bracket the truth;
-// called a fault, an offset beam has to keep aiding and a frozen one has to be dropped
-
 #include <cmath>
 #include <iostream>
 #include <string>

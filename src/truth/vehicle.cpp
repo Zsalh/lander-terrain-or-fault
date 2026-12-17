@@ -1,5 +1,3 @@
-// vehicle.cpp
-
 #include "vehicle.h"
 #include <algorithm>
 #include <cmath>
@@ -83,6 +81,12 @@ VehicleState StepVehicle(const VehicleState& s, const VehicleParams& p, double t
 Vec3 FootPosition(const VehicleState& s, const VehicleParams& p)
 {
     return s.Pos + Rotate(s.Att, {0.0, 0.0, -p.LegOffset});
+}
+
+Vec3 PadOffset(int index, const VehicleParams& p)
+{
+    double angle = (.25 + .5 * index) * Pi;
+    return {p.FootRadius * cos(angle), p.FootRadius * sin(angle), -p.LegOffset};
 }
 
 double TiltAngle(const Quat& att)

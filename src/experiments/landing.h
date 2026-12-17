@@ -1,4 +1,3 @@
-// landing.h
 // closed loop: the descent law flies the lander on the onboard estimates, and the truth moves under the thrust it picks.
 // Same sensors, same noise order and same events as RunSim; only the vertical motion now depends on the controller.
 // Vertical only: the lander keeps its ground speed, so impact speed means vertical speed.

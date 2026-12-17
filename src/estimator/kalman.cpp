@@ -1,5 +1,3 @@
-// kalman.cpp
-
 #include "kalman.h"
 #include <cmath>
 using namespace std;

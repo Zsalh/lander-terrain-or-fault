@@ -1,12 +1,6 @@
-// kalman.h
-
 #pragma once
 
-// range-aided inertial height filter
-// state is [height, vertical speed, accelerometer bias], vertical speed is negative going down.
-// The accelerometer moves the state every step. The range corrects it only while the beam is trusted;
-// with the range out, height and speed drift on whatever bias error is left, which is the cost of not trusting it.
-// Height is measured from the ground the lander started over (the first range reading sets it).
+// Height is relative to the initial ground datum. Vertical speed is positive up.
 struct AltitudeFilter
 {
     double H = 0.0; // estimated height (m)

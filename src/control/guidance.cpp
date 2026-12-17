@@ -1,5 +1,3 @@
-// guidance.cpp
-
 #include "guidance.h"
 #include <algorithm>
 #include <cmath>

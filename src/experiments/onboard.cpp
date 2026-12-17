@@ -1,5 +1,3 @@
-// onboard.cpp
-
 #include "onboard.h"
 #include <algorithm>
 #include <cmath>
@@ -143,7 +141,7 @@ OnboardRow OnboardStep(OnboardState& ob, const Measurement& m, const Verdict* fo
             FuseIfClose(ob.Filter, m.Z1 + ob.GroundRef, cfg.GateK);
         } else if (cfg.Safeguards)
         {
-            // rejected or still in question: with the offset taken out, the beam keeps the height and speed honest
+            // A constant offset preserves range rate, so the corrected beam can still aid velocity.
             if (!ob.BeamDead)
             {
                 FuseIfClose(ob.Filter, m.Z1 + ob.GroundRef - ob.Offset, cfg.GateK);
@@ -184,12 +182,11 @@ OnboardRow OnboardStep(OnboardState& ob, const Measurement& m, const Verdict* fo
         r.AglEst = withoutRange;
     } else
     {
-        // unresolved: keep both guesses, fly on the midpoint
+        // The midpoint is the baseline for runs with bracketing disabled.
         r.AglEst = 0.5 * (withRange + withoutRange);
     }
 
-    // the guess without the range is only as good as the filter. Flying on the low edge of its spread
-    // keeps a long coast on the IMU from arriving fast.
+    // Use the lower confidence bound for braking during inertial flight.
     double withoutLow = withoutRange;
     if (cfg.Safeguards)
     {
@@ -204,7 +201,7 @@ OnboardRow OnboardStep(OnboardState& ob, const Measurement& m, const Verdict* fo
         r.AglHigh = max(withRange, withoutRange);
     } else if (questioned && state == Belief::SensorFault && cfg.Safeguards)
     {
-        // fly on the call, but cutting the engine can't be undone: it waits until the rejected range agrees too
+        // A rejected beam can still veto an irreversible cutoff.
         r.AglLow = withoutLow;
         r.AglHigh = max(withRange, withoutRange);
     }

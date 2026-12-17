@@ -1,6 +1,3 @@
-// scorer.h
-// the scorer is the only part allowed to read the truth. It grades what the onboard side decided.
-
 #pragma once
 #include <vector>
 #include "onboard.h"

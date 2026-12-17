@@ -1,5 +1,3 @@
-// noise.cpp
-
 #include "noise.h"
 using namespace std;
 

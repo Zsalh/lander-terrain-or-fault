@@ -1,5 +1,3 @@
-// terrainmap.h
-
 #pragma once
 #include "../truth/terrain.h"
 #include "noise.h"

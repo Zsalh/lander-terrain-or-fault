@@ -1,4 +1,3 @@
-// attitude_control.h
 // points the main engine where guidance wants the thrust. Runs every physics step (100 Hz),
 // ten times faster than guidance, so the attitude settles between guidance updates.
 

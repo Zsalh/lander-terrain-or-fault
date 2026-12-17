@@ -1,6 +1,3 @@
-// test_discriminator.cpp
-// runs simulated cases through the onboard side and checks the last verdict for each information set
-
 #include <iostream>
 #include <string>
 #include "../src/experiments/runner.h"

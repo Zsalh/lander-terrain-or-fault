@@ -1,5 +1,3 @@
-// descent_control.cpp
-
 #include "descent_control.h"
 #include <algorithm>
 #include <cmath>

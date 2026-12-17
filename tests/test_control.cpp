@@ -1,7 +1,3 @@
-// test_control.cpp
-// the descent law on its own, then the closed loop: a clean descent has to land softly every time,
-// and the latch rule on a cliff has to reproduce HAKUTO-R (engine off well above the real ground)
-
 #include <cmath>
 #include <iostream>
 #include "../src/experiments/landing.h"
@@ -70,7 +66,7 @@ int main()
         fails++;
     }
 
-    // HAKUTO-R: 40 m cliff, latch rule. The engine should shut off near 40 m above the real ground.
+    // The latch should shut the engine off about 40 m above the lower surface.
     // After rejecting the range the latch flies on the IMU alone, so the cut height wanders a few meters around 40.
     int latchCrash = 0;
     double lowestCut = 1e9;
@@ -85,7 +81,7 @@ int main()
          << " m above the ground" << endl;
     if (latchCrash != 50 || lowestCut < 30.0)
     {
-        cout << "FAIL: the latch rule did not reproduce the HAKUTO-R failure" << endl;
+        cout << "FAIL: expected early cutoff over the cliff" << endl;
         fails++;
     }
 

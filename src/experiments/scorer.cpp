@@ -1,5 +1,3 @@
-// scorer.cpp
-
 #include "scorer.h"
 #include <algorithm>
 #include <cmath>

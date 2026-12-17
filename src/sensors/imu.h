@@ -1,9 +1,6 @@
-// imu.h
-
 #pragma once
 
-// vertical accelerometer with gravity already taken out: it reads the lander's acceleration plus a fixed bias.
-// Height and speed only come from adding these readings up over time, so the bias makes them drift.
+// Gravity-compensated vertical acceleration with a constant bias per flight.
 struct Imu
 {
     double Bias; // accelerometer bias for this run (m/s^2)

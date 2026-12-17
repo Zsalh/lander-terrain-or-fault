@@ -1,5 +1,3 @@
-// fault.h
-
 #pragma once
 
 enum class FaultType

@@ -1,5 +1,3 @@
-// runner.cpp
-
 #include "runner.h"
 #include <algorithm>
 #include <fstream>

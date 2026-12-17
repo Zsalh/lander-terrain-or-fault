@@ -1,7 +1,3 @@
-// descent_control.h
-// vertical descent law. It runs once per time step (digital) and the thrust it picks is held until the next step.
-// It only sees the onboard estimates (height above ground, vertical speed), never the truth.
-
 #pragma once
 
 struct ControlConfig
@@ -17,8 +13,7 @@ struct ControlConfig
     double CutoffAgl = 0.5; // engine off below this estimated height (m)
     int CutoffN = 5; // estimates in a row below CutoffAgl before cutting the engine (0.5 s at 10 Hz)
 
-    // fallback while the terrain-or-fault call is unresolved: slow down on the lower height guess and only
-    // cut the engine on the higher one, so neither guess being wrong ends in a hard landing. Off = fly the midpoint.
+    // Brake for the nearer surface and check cutoff against the farther one.
     bool Bracket = true;
 };
 
@@ -36,6 +31,5 @@ Controller MakeController(const ControlConfig& cfg);
 // full speed high up, then a constant-deceleration approach, then a slow constant-speed final leg
 double SpeedProfile(const ControlConfig& cfg, double agl);
 
-// one step: returns the thrust to hold over the next step, as an upward acceleration (m/s^2)
-// aglFly sets the speed profile, aglCut decides touchdown (the same number unless the call is unresolved)
+// Upward thrust acceleration (m/s^2), held until the next controller tick.
 double ControlStep(Controller& c, double dt, double aglFly, double aglCut, double vEst);

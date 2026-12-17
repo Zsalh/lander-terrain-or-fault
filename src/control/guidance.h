@@ -1,4 +1,3 @@
-// guidance.h
 // horizontal guidance to the landing target. The vertical channel stays with the descent law
 // (descent_control.h); this adds the horizontal acceleration and turns the pair into one thrust vector.
 

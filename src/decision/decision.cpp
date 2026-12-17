@@ -1,5 +1,3 @@
-// decision.cpp
-
 #include "decision.h"
 
 DecisionMachine MakeMachine(Policy rule)
@@ -25,7 +23,6 @@ void DecisionStep(DecisionMachine& m, Verdict v)
         return;
     }
 
-    // the simple rules react to the first jump and then never change
     if (m.Rule == Policy::Latch || m.Rule == Policy::AlwaysAccept)
     {
         if (m.State == Belief::Unresolved && v != Verdict::NoEvent)
@@ -67,8 +64,7 @@ void DecisionStep(DecisionMachine& m, Verdict v)
         return;
     }
 
-    // committed: a run of verdicts for the other answer sends it back to Unresolved
-    // CantTell doesn't count against a call, it just means nothing new
+    // Only consecutive contradictory verdicts can reopen a decision.
     if (decisive && BeliefFor(v) != m.State)
     {
         m.Against++;

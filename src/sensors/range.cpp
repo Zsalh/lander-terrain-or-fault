@@ -1,5 +1,3 @@
-// range.cpp
-
 #include "range.h"
 
 double MeasureRange(RangeBeam& beam, double t, double h, double T, double noise)

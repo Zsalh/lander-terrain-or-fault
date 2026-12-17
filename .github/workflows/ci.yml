@@ -1,11 +1,11 @@
-# ci.yml
-# every push and pull request: build everything with warnings as errors, then run every test
-
 name: CI
 
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:

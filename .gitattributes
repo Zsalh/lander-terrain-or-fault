@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.webp binary
+data/*.f32 binary
+unreal/Content/**/*.uasset binary

@@ -1,4 +1,3 @@
-// imu3.h
 // three-axis accelerometer for the 6-DOF model. It reads specific force in the body frame:
 // everything pushing on the lander except gravity (here the main engine), plus a fixed bias per axis.
 

@@ -1,8 +1,3 @@
-// test_filter.cpp
-// the filter on its own, flat ground, no events:
-// with the range coming in it has to beat the range noise and pick up the descent rate;
-// with the range cut off it coasts on the accelerometer, and the drift has to stay inside what its own covariance says
-
 #include <cmath>
 #include <iostream>
 #include "../src/experiments/scenarios.h"

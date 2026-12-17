@@ -1,7 +1,4 @@
-# plots.py
-# reads the CSVs that the study writes and saves the figures next to them in figures/
-# run from the repository root:  python analysis/plots.py            (reads out/)
-#                                 python analysis/plots.py out/fresh  (reads another study output folder)
+"""Plot study CSV files from the supplied output directory (default: out/)."""
 
 import csv
 import os
@@ -28,7 +25,11 @@ plt.rcParams.update({
 
 def Read(name):
     with open(os.path.join(OUT, name), newline="") as f:
-        return list(csv.DictReader(f))
+        rows = list(csv.DictReader(f))
+    for row in rows:
+        if row.get("setup") == "A latch (HAKUTO-R)":
+            row["setup"] = "A latch"
+    return rows
 
 
 def Pct(row):
@@ -56,7 +57,7 @@ def TimeSeries():
     top.set_title("40 m cliff at t = 5 s (a 40 m bias gives the same z)", loc="left", fontsize=9)
     top.legend(loc="upper right")
 
-    for rows, color, label in ((latch, ORANGE, "latch (HAKUTO-R rule)"), (a, YELLOW, "three-state, set A"), (c, AQUA, "three-state, set C")):
+    for rows, color, label in ((latch, ORANGE, "single-beam latch"), (a, YELLOW, "three-state, set A"), (c, AQUA, "three-state, set C")):
         bot.plot(t, [abs(float(r["agl_est"]) - float(r["agl_true"])) for r in rows], color=color, label=label)
     bot.axvline(5, color=MUTED, linestyle=":", linewidth=1)
     bot.set_ylabel("height-above-ground error (m)")
@@ -139,8 +140,8 @@ def Noise():
 # 6. navigation cost by setup
 def NavCost():
     rows = Read("e1_infosets.csv")
-    setups = ["A latch (HAKUTO-R)", "A always accept", "A three-state", "B three-state", "C three-state", "D three-state"]
-    labels = ["A latch\n(HAKUTO-R)", "A always\naccept", "A three-\nstate", "B three-\nstate", "C three-\nstate", "D three-\nstate"]
+    setups = ["A latch", "A always accept", "A three-state", "B three-state", "C three-state", "D three-state"]
+    labels = ["A latch", "A always\naccept", "A three-\nstate", "B three-\nstate", "C three-\nstate", "D three-\nstate"]
     fig, ax = plt.subplots(figsize=(6.0, 2.8))
     width = 0.38
     for k, (world, color) in enumerate((("cliff", BLUE), ("bias", ORANGE))):
@@ -188,7 +189,7 @@ def Landing():
     c = Read("land_cliff_C.csv")
 
     fig, (top, bot) = plt.subplots(2, 1, figsize=(6.0, 4.6), sharex=True)
-    for rows, color, label in ((latch, ORANGE, "latch (HAKUTO-R rule)"), (c, AQUA, "three-state, set C")):
+    for rows, color, label in ((latch, ORANGE, "single-beam latch"), (c, AQUA, "three-state, set C")):
         t = [float(r["t"]) for r in rows]
         top.plot(t, [float(r["agl_true"]) for r in rows], color=color, label=label + ": true")
         top.plot(t, [float(r["agl_est"]) for r in rows], color=color, linestyle="--", linewidth=1.2, label=label + ": estimate")
@@ -236,7 +237,7 @@ def Imu():
     cases = ((("frozen", "B three-state"), BLUE, "frozen, set B (one beam, coasts on the IMU)"),
              (("cliff", "B three-state"), AQUA, "cliff, set B (unresolved)"),
              (("frozen", "E three-state"), YELLOW, "frozen, set E (beam 2 takes over)"),
-             (("bias", "A latch (HAKUTO-R)"), ORANGE, "bias, latch rule"))
+             (("bias", "A latch"), ORANGE, "bias, latch rule"))
     for (world, setup), color, label in cases:
         sub = [r for r in rows if r["world"] == world and r["setup"] == setup]
         mg = [float(r["handoff_bias_mps2"]) / 9.81e-3 for r in sub]
@@ -316,7 +317,7 @@ def Flight():
     xmax = max(max(float(r["x"]) for r in rows) for rows in (latch, both)) + 40
     top.fill_between([-20, x0, x0, xmax], [0, 0, step, step], -80, color=GRID, linewidth=0)
     top.plot([-20, x0, x0, xmax], [0, 0, step, step], color=MUTED, linewidth=1)
-    for rows, color, label in ((latch, ORANGE, "latch (HAKUTO-R rule)"), (both, BLUE, "three-state, map + beam 2")):
+    for rows, color, label in ((latch, ORANGE, "single-beam latch"), (both, BLUE, "three-state, map + beam 2")):
         xs = [float(r["x"]) for r in rows]
         zs = [float(r["z"]) for r in rows]
         top.plot(xs, zs, color=color, label=label)
@@ -345,6 +346,48 @@ def Flight():
     Save(fig, "fig13_flight.png")
 
 
+def FinalApproach():
+    """Compare the last 10 Hz samples before contact in the two seed 1 flights."""
+    latch = Read("flight_cliff_latch.csv")
+    adaptive = Read("flight_cliff_E.csv")
+    cut = next((r for r in latch if r["engine_on"] == "0"), None)
+    bg, grid, text, dim = "#10161c", "#35404a", "#f1f4f7", "#b2bec9"
+    amber, blue = "#ffb768", "#83cdfa"
+    fig, (left, right) = plt.subplots(1, 2, figsize=(10.8, 3.55), facecolor=bg)
+    fig.subplots_adjust(left=.065, right=.974, top=.74, bottom=.17, wspace=.20)
+    for ax, title, ticks in [(left, "Latch clearance  (m)", [0, 10, 20, 30, 40, 50]),
+                             (right, "Descent speed  (m/s)", [0, 3, 6, 9, 12])]:
+        ax.set_facecolor(bg)
+        ax.set_title(title, loc="left", color=text, fontsize=13, weight="bold", pad=31)
+        ax.set_xlim(42, 58)
+        ax.set_xticks([42, 46, 50, 54, 58], ["42 s", "46 s", "50 s", "54 s", "58 s"])
+        ax.set_yticks(ticks)
+        ax.set_ylim(0, ticks[-1])
+        ax.tick_params(colors=dim, length=0, pad=7, labelsize=10)
+        ax.grid(color=grid)
+        for edge in ax.spines.values():
+            edge.set_visible(False)
+    times = [float(r["t"]) for r in latch]
+    left.plot(times, [float(r["agl_true"]) for r in latch], color=text, label="True")
+    left.plot(times, [float(r["agl_est"]) for r in latch], color=amber, ls="--", label="Estimated")
+    if cut:
+        t, h = float(cut["t"]), float(cut["agl_true"])
+        left.vlines(t, 0, h, color=amber, ls=":", lw=1.4)
+        left.scatter(t, h, color=amber, s=34, zorder=3)
+        left.text(t-.5, h-5, f"Engine cutoff\n{h:.1f} m up", ha="right", va="top", color=amber, fontsize=11)
+    for rows, color, label in [(latch, amber, "Latch"), (adaptive, blue, "Adaptive")]:
+        right.plot([float(r["t"]) for r in rows], [-float(r["vz"]) for r in rows],
+                   color=color, label=label, ls="--" if rows is adaptive else "-")
+        right.scatter(float(rows[-1]["t"]), -float(rows[-1]["vz"]), color=color, s=25, zorder=3)
+    right.axhline(3, color=dim, ls=":", lw=1.2)
+    right.text(42.5, 3.45, "Touchdown limit", color=dim, fontsize=10)
+    for ax in (left, right):
+        ax.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2, borderaxespad=0,
+                  labelcolor=text, handlelength=2.2, fontsize=10)
+    fig.savefig(os.path.join(FIG, "final_approach.png"), bbox_inches=None, pad_inches=.25)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     TimeSeries()
     MapBoundary()
@@ -359,3 +402,4 @@ if __name__ == "__main__":
     Early()
     EventGrid()
     Flight()
+    FinalApproach()

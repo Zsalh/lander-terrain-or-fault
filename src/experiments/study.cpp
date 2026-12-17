@@ -1,4 +1,3 @@
-// study.cpp
 // runs every experiment and writes one summary CSV per experiment into out/
 
 #include <algorithm>
@@ -59,7 +58,6 @@ Scenario MakeWorld(World w, double d, unsigned seed)
     return BaseScenario(seed);
 }
 
-// a setup = what the lander has, what rule it decides with, and the extras that go with it
 struct Setup
 {
     string Name;
@@ -114,7 +112,6 @@ string Pct(int part, int whole)
     return s.str();
 }
 
-// one decimal without changing how cout prints everything after it
 string Fixed1(double v)
 {
     ostringstream s;
@@ -126,7 +123,7 @@ string Fixed1(double v)
 void InfoSets()
 {
     vector<Setup> setups = {
-        {"A latch (HAKUTO-R)", InfoSet::A, Policy::Latch},
+        {"A latch", InfoSet::A, Policy::Latch},
         {"A always accept", InfoSet::A, Policy::AlwaysAccept},
         {"A never decide", InfoSet::A, Policy::NeverDecide},
         {"A three-state", InfoSet::A, Policy::ThreeState},
@@ -312,7 +309,7 @@ void RecoverySweep()
         {"D three-state", InfoSet::D, Policy::ThreeState, false, true, false},
         {"D no revisit", InfoSet::D, Policy::NoRevisit, false, true, false},
         {"A always accept", InfoSet::A, Policy::AlwaysAccept},
-        {"A latch (HAKUTO-R)", InfoSet::A, Policy::Latch}};
+        {"A latch", InfoSet::A, Policy::Latch}};
 
     cout << "\nE6  cliff at 5 s then frozen sensor at 12 s\n";
     cout << left << setw(22) << "setup" << setw(10) << "stuck" << setw(14) << "nav_err all" << "nav_err after freeze\n";
@@ -443,8 +440,7 @@ void StressSweep()
     cout << "\n";
 }
 
-// E9: closed loop -- the descent law lands the lander on each rule's height-above-ground estimate.
-// Everything above graded the calls; this grades what the calls do to the touchdown.
+// E9 scores touchdown speed under closed-loop vertical control.
 struct LandingSummary
 {
     int Runs = 0;
@@ -455,7 +451,6 @@ struct LandingSummary
     std::vector<double> Times;
 };
 
-// edit lets a sweep change the scenario before each run, same as RunMany
 template <typename Edit>
 LandingSummary LandMany(World w, double d, const Setup& u, bool bracket, bool unmapped, Edit edit)
 {
@@ -492,7 +487,7 @@ void LandingSweep()
     ofstream csv(OutDir + "e9_landing.csv");
     csv << "world,setup,fallback,runs,landed,safe,median_impact_mps,max_impact_mps,median_cutoff_agl_m,median_touchdown_s\n";
     vector<Setup> setups = {
-        {"A latch (HAKUTO-R)", InfoSet::A, Policy::Latch},
+        {"A latch", InfoSet::A, Policy::Latch},
         {"A always accept", InfoSet::A, Policy::AlwaysAccept},
         {"A never decide", InfoSet::A, Policy::NeverDecide},
         {"B three-state", InfoSet::B, Policy::ThreeState},
@@ -564,7 +559,7 @@ void ImuSweep()
         {World::Frozen, {"B three-state", InfoSet::B, Policy::ThreeState}},
         {World::Cliff, {"B three-state", InfoSet::B, Policy::ThreeState}},
         {World::Frozen, {"C three-state", InfoSet::C, Policy::ThreeState}},
-        {World::Bias, {"A latch (HAKUTO-R)", InfoSet::A, Policy::Latch}},
+        {World::Bias, {"A latch", InfoSet::A, Policy::Latch}},
         {World::Frozen, {"E three-state", InfoSet::E, Policy::ThreeState, false, true, false}}};
     double biases[] = {0.0003, 0.001, 0.003, 0.01}; // 0.03, 0.1, 0.3 and 1 mg; 1 mg is no calibration at all
     string labels[] = {"0.03 mg", "0.1 mg", "0.3 mg", "1 mg"};
@@ -739,7 +734,7 @@ void ExampleLogs()
         WriteRunLog(truth, onboard, OutDir + ex.File);
     }
 
-    // closed-loop landings on the 40 m cliff: the HAKUTO-R rule against the map
+    // closed-loop landings on the 40 m cliff: latch versus map
     vector<Example> landings = {
         {"land_cliff_latch.csv", World::Cliff, {"", InfoSet::A, Policy::Latch}},
         {"land_cliff_C.csv", World::Cliff, {"", InfoSet::C, Policy::ThreeState}}};
@@ -797,7 +792,7 @@ void FlightSweep()
         << "median_cutoff_agl_m,median_touchdown_s,median_fuel_kg\n";
     FlightConfig fc;
     vector<Setup> setups = {
-        {"A latch (HAKUTO-R)", InfoSet::A, Policy::Latch},
+        {"A latch", InfoSet::A, Policy::Latch},
         {"A never decide", InfoSet::A, Policy::NeverDecide},
         {"B three-state", InfoSet::B, Policy::ThreeState},
         {"C three-state", InfoSet::C, Policy::ThreeState},

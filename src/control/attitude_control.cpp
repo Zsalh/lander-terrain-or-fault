@@ -1,5 +1,3 @@
-// attitude_control.cpp
-
 #include "attitude_control.h"
 #include <algorithm>
 #include <cmath>

@@ -7,3 +7,12 @@ out/*
 
 # editor settings
 .vscode/
+__pycache__/
+.vs/
+
+# Unreal local builds and editor state
+unreal/Binaries/
+unreal/DerivedDataCache/
+unreal/Intermediate/
+unreal/Saved/
+unreal/*.sln

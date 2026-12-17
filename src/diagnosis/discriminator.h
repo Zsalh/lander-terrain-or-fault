@@ -1,19 +1,14 @@
-// discriminator.h
-
 #pragma once
 #include <vector>
 #include "../sensors/terrainmap.h"
 
-// what the lander gets to use
-// A = IMU + one beam, B = A + a window of past readings, C = B + imperfect map, D = B + second beam,
-// E = C and D together (only calls it when the map and the beams agree)
 enum class InfoSet
 {
-    A,
-    B,
-    C,
-    D,
-    E
+    A, // IMU and primary beam
+    B, // A with range history
+    C, // B with a terrain map
+    D, // B with a forward beam
+    E  // Both checks. Conflicting verdicts leave the cause unresolved.
 };
 
 enum class Verdict
@@ -90,4 +85,4 @@ Verdict DiscriminatorStep(Discriminator& d, double x, double z1, double z2, doub
 // pieces of the test, kept separate so they can be checked on their own
 bool FrozenEvidence(const Discriminator& d, double vEst);
 Verdict MapTest(const Discriminator& d);
-Verdict TimingTest(const Discriminator& d);
+Verdict TimingTest(const Discriminator& d, double* matchedLeadSeconds = nullptr);

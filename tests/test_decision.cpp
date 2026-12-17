@@ -1,6 +1,3 @@
-// test_decision.cpp
-// feeds the decision machine hand-made verdict sequences and checks every transition
-
 #include <iostream>
 #include <string>
 #include <vector>

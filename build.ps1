@@ -1,4 +1,3 @@
-# build.ps1
 # Windows build with g++. From the repository root:
 #   .\build.ps1         builds everything and runs the tests
 #   .\build.ps1 study   also runs every experiment (writes out/*.csv)
@@ -35,8 +34,9 @@ Build "test_discriminator" ($onboard + "tests/test_discriminator.cpp")
 Build "test_onboard" ($onboard + "tests/test_onboard.cpp")
 Build "test_control" ($closed + "tests/test_control.cpp")
 Build "test_6dof" ($closed + "tests/test_6dof.cpp")
+Build "test_atlas" ($closed + "tests/test_atlas.cpp")
 
-foreach ($t in "test_identical", "test_filter", "test_decision", "test_discriminator", "test_onboard", "test_control", "test_6dof") {
+foreach ($t in "test_identical", "test_filter", "test_decision", "test_discriminator", "test_onboard", "test_control", "test_6dof", "test_atlas") {
     & "./build/$t.exe"
     if ($LASTEXITCODE -ne 0) { throw "$t failed" }
 }

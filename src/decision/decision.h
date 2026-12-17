@@ -1,5 +1,3 @@
-// decision.h
-
 #pragma once
 #include "../diagnosis/discriminator.h"
 
@@ -10,16 +8,11 @@ enum class Belief
     SensorFault
 };
 
-// ThreeState is the proposed machine. The rest are what it gets compared against:
-// Latch = reject the beam on the first jump and never look back (the HAKUTO-R rule)
-// NoRevisit = ThreeState that never leaves a call once it makes it
-// AlwaysAccept = treat every jump as ground
-// NeverDecide = stays Unresolved no matter what
 enum class Policy
 {
     ThreeState,
-    Latch,
-    NoRevisit,
+    Latch, // Reject the beam permanently after the first confirmed jump.
+    NoRevisit, // Keep the first committed three-state verdict.
     AlwaysAccept,
     NeverDecide
 };

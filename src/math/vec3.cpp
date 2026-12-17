@@ -1,5 +1,3 @@
-// vec3.cpp
-
 #include "vec3.h"
 #include <cmath>
 using namespace std;

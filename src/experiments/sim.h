@@ -1,5 +1,3 @@
-// sim.h
-
 #pragma once
 #include <string>
 #include <vector>
@@ -29,7 +27,7 @@ struct Scenario
     double MapHeightError = 0.0; // map error bounds the lander is told about, only used when a map is built
     double MapPositionError = 0.0;
 
-    // stress test: how big the real map errors are compared to the bounds above (1 = the bounds are honest)
+    // Actual map errors as a multiple of the assumed bounds.
     double MapHeightScale = 1.0;
     double MapPositionScale = 1.0;
     bool MapMissesFeature = false; // the map leaves the terrain feature out entirely

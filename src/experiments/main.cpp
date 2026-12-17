@@ -1,6 +1,3 @@
-// main.cpp
-// writes one matched pair (cliff world and fault world) so the logs can be compared by hand
-
 #include <iostream>
 #include "scenarios.h"
 using namespace std;

@@ -1,6 +1,4 @@
-// vehicle.h
-// the lander as a rigid body: position and velocity of the center of mass, attitude, body rates and mass.
-// One main engine along body z, attitude thrusters that give a torque about each body axis, lunar gravity.
+// Rigid body with axial thrust along +Z and separate control torques.
 
 #pragma once
 #include "../math/vec3.h"
@@ -13,6 +11,7 @@ struct VehicleParams
     double Isp = 310.0; // main engine specific impulse (s)
     double MaxTorque = 300.0; // attitude thrusters, per axis (N m)
     double LegOffset = 1.5; // center of mass to the footpads along body -z (m); the range beams are mounted there
+    double FootRadius = 1.74; // radial distance from the body axis to each pad center (m)
 };
 
 struct VehicleState
@@ -32,6 +31,9 @@ VehicleState StepVehicle(const VehicleState& s, const VehicleParams& p, double t
 
 // footpad level on the body axis, in the inertial frame
 Vec3 FootPosition(const VehicleState& s, const VehicleParams& p);
+
+// Position of one of the four support points in body coordinates.
+Vec3 PadOffset(int index, const VehicleParams& p);
 
 // angle between body z and straight up (rad)
 double TiltAngle(const Quat& att);

@@ -1,5 +1,4 @@
-// onboard.h
-// everything the lander runs. It only ever gets Measurements, never the truth columns of a LogRow.
+// The onboard estimator receives measurements only. Truth stays in the simulator.
 
 #pragma once
 #include <vector>
@@ -26,19 +25,16 @@ struct OnboardConfig
 {
     DiscriminatorConfig Disc;
     Policy Rule;
-    double AccelNoise = 0.05; // what the filter assumes for accelerometer noise and anything else it doesn't model (m/s^2)
+    double AccelNoise = 0.05; // assumed process noise (m/s^2)
     double HandoffSpeed; // vertical speed from the previous phase (m/s)
     double HandoffSigma; // its uncertainty (m/s)
     double HandoffBias; // accelerometer bias from the previous phase (m/s^2)
     double HandoffBiasSigma; // its uncertainty (m/s^2)
-    double GateK = 5.0; // a range reading this many sigmas off the filter is never fed in, even while the beam is trusted
+    double GateK = 5.0; // innovation gate in standard deviations
 
-    // what to do once beam 1 is questioned: keep using it shifted back unless it froze, fall back on beam 2 once it is
-    // called broken, fly on the low edge of the IMU guess, and only cut the engine when every height guess agrees.
-    // The comparison rules fly without these, as they were built.
+    // Offset correction, secondary beam fallback and conservative altitude bounds.
     bool Safeguards = true;
-    double MarginK = 3.0; // sigmas of filter height spread taken off the IMU guess when flying on it
-
+    double MarginK = 3.0; // standard deviations subtracted from inertial height for braking
 };
 
 struct OnboardRow
@@ -50,12 +46,11 @@ struct OnboardRow
     Verdict Call;
     Belief State;
     int Events; // jumps found on beam 1 so far
-    double AglEst; // what the lander thinks its height above the ground is
-    double AglLow; // the lower of the two guesses (range vs IMU minus ground) while they can't be told apart; AglEst otherwise
-    double AglHigh; // the higher of the two; the engine only cuts on this one while the call is open or the range is rejected
+    double AglEst; // nominal clearance (m)
+    double AglLow; // clearance for braking (m)
+    double AglHigh; // clearance for cutoff (m)
 };
 
-// what the lander carries from one step to the next
 struct OnboardState
 {
     OnboardConfig Cfg;
@@ -65,16 +60,14 @@ struct OnboardState
     DecisionMachine Machine;
     bool UseMap;
 
-    // ground height under the beam the lander has accepted, measured from the ground it started over.
-    // It moves only when a jump is accepted as terrain, so a broken sensor can't drag it along.
+    // Ground elevation relative to handoff. Only accepted terrain moves this reference.
     double GroundRef = 0.0;
-    double GroundBefore = 0.0; // GroundRef before the last jump was accepted, to go back to if the call is dropped
+    double GroundBefore = 0.0; // saved for rollback if the decision is reopened
     int Accepted = -2; // index of the beam 1 jump GroundRef was last moved for (-2 none, -1 a forced call before any jump)
 
-    // beam 1 after it is questioned
     double Offset = 0.0; // offset taken out of the range while a jump isn't accepted as ground (m)
     int OffsetFor = -2; // index of the beam 1 jump the offset was measured for (same codes as Accepted)
-    bool BeamDead = false; // the frozen test caught it: it no longer follows the ground, shifted or not
+    bool BeamDead = false; // frozen primary excluded from fusion
 };
 
 std::vector<Measurement> SensorsOnly(const std::vector<LogRow>& rows);

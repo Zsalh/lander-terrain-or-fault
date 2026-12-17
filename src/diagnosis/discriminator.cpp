@@ -1,5 +1,3 @@
-// discriminator.cpp
-
 #include "discriminator.h"
 #include <algorithm>
 #include <cmath>
@@ -193,7 +191,7 @@ Verdict MapTest(const Discriminator& d)
 
 // beam 2 looks BeamSpacing ahead, so real ground reaches it first, by BeamSpacing / GroundSpeed
 // a fault on beam 1 alone never shows on beam 2, and a shared fault hits both at the same moment
-Verdict TimingTest(const Discriminator& d)
+Verdict TimingTest(const Discriminator& d, double* matchedLeadSeconds)
 {
     const DiscriminatorConfig& c = d.Cfg;
     int o1 = d.Beam1.Events.back().Onset;
@@ -221,6 +219,7 @@ Verdict TimingTest(const Discriminator& d)
         return Verdict::CantTell;
     }
 
+    if (matchedLeadSeconds) *matchedLeadSeconds = (o1 - o2) * c.Dt;
     // with the beams too close together, staggered and simultaneous look the same
     if (lead <= tol)
     {

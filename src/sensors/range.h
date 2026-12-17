@@ -1,5 +1,3 @@
-// range.h
-
 #pragma once
 #include "../truth/fault.h"
 

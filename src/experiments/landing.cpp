@@ -1,5 +1,3 @@
-// landing.cpp
-
 #include "landing.h"
 #include <cmath>
 #include <fstream>

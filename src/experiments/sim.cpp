@@ -1,5 +1,3 @@
-// sim.cpp
-
 #include "sim.h"
 #include <cmath>
 #include <fstream>

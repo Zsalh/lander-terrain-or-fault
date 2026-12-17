@@ -1,8 +1,3 @@
-// test_6dof.cpp
-// the 6-DOF pieces on their own against answers worked out by hand (rotations, free fall, torque-free
-// tumbling, mass flow, beam geometry, the attitude loop), then the closed loop: a clean flight lands softly
-// on target, the latch rule still crashes on a cliff, and the proposed setups land through it
-
 #include <cmath>
 #include <iostream>
 #include <string>
@@ -142,6 +137,76 @@ int main()
     FlightConfig fc;
     ControlConfig ctl;
 
+    // The game advances in onboard ticks. A partial flight must not already
+    // know its outcome, and advancing after contact must hold the last state.
+    Scenario live = ToFlight(CliffWorld(40, 5, 1), fc);
+    live.TwoBeams = true;
+    live.BeamSpacing = 25;
+    live.MapHeightError = 5;
+    live.MapPositionError = 20;
+    auto config = ConfigFor(live, InfoSet::E, Policy::ThreeState);
+    FlightSession session(live, config, ctl, fc);
+    const FlightResult& streamed = session.Result();
+    for (int i = 0; i < 31; ++i) session.Advance();
+    Check(!streamed.Landed && streamed.Log.size() == 31 && Near(streamed.Log.back().Time, 3.0, 1e-10),
+          "partial flight has exactly the requested sensor cycles");
+    Check(streamed.Log.front().Range1 > 500 && streamed.Log.front().Range2 > 500,
+          "live telemetry includes both measured ranges");
+    for (int i = 0; i < 2000 && !streamed.Landed; ++i) session.Advance();
+    FlightResult batch = RunFlight(live, config, ctl, fc, 200.0, true);
+    // Timing can be inconclusive even on a mapped cliff, depending on
+    // footprint speed and the noise realization. Report each test separately.
+    const FlightRow& first = streamed.Log.front();
+    const FlightRow& last = streamed.Log.back();
+    Check(Near(first.Trace.Primary,first.Range1,1e-8) &&
+          Near(first.Trace.Forward,first.Range2*cos(fc.Beam2Ahead*DegToRad),1e-8),
+          "displayed beam heights use measured range and attitude");
+    bool separate = false, confirmed = false, committed = false;
+    for (const auto& row : streamed.Log)
+    {
+        const auto& tr = row.Trace;
+        separate |= abs(tr.KalmanAgl-row.AglEst) > .01;
+        if (tr.Alert) confirmed |= tr.Onset < row.Time && abs(tr.Excursion)>tr.Threshold;
+        if (tr.Changed && row.State==Belief::Terrain)
+            committed |= confirmed && tr.Votes==3 && tr.Required==3 && row.Call==Verdict::Terrain;
+    }
+    Check(separate && committed, "Kalman trace is independent of control AGL and records confirmed votes");
+    Scenario rejected = ToFlight(CliffWorld(40,5,1),fc);
+    auto latched = RunFlight(rejected,ConfigFor(rejected,InfoSet::A,Policy::Latch),ctl,fc,200.,true);
+    int changes=0, cuts=0;
+    for (const auto& row : latched.Log)
+    {
+        const auto& tr=row.Trace;
+        if (tr.Changed && tr.Alert && row.State==Belief::SensorFault && tr.Required==1) ++changes;
+        if (tr.Cut && !row.EngineOn && tr.CutInput<=tr.CutLimit && tr.CutN==ctl.CutoffN &&
+            row.AglTrue==latched.CutoffAgl) ++cuts;
+    }
+    Check(changes==1 && cuts==1,"latch and engine cutoff are distinct one-shot events");
+    Scenario stuck = ToFlight(FrozenWorld(5,1),fc);
+    stuck.TwoBeams = true;
+    stuck.BeamSpacing = 25;
+    auto frozen = RunFlight(stuck,ConfigFor(stuck,InfoSet::E,Policy::ThreeState),ctl,fc,200.,true);
+    int alerts=0, freezes=0;
+    for (const auto& row : frozen.Log)
+    {
+        alerts += row.Trace.Alert;
+        freezes += row.Trace.FreezeDetected;
+    }
+    Check(alerts==1 && freezes==1,"a frozen range marks first confirmation and beam disable once each");
+    Check(first.MapVote == Verdict::NoEvent && first.TimingVote == Verdict::NoEvent &&
+          last.MapVote == Verdict::Terrain && last.Call == Verdict::Terrain &&
+          (last.TimingVote == Verdict::Terrain || last.TimingVote == Verdict::CantTell),
+          "telemetry distinguishes map evidence from inconclusive or confirming timing");
+    session.Advance();
+    Check(streamed.Landed && streamed.Safe && streamed.Time == batch.Time &&
+          streamed.FuelUsed == batch.FuelUsed && streamed.Log.size() == batch.Log.size(),
+          "live flight stops at the batch result");
+    Vec3 foot = FootPosition(streamed.Touchdown, fc.Vehicle);
+    Check(foot.Z <= TerrainHeight(live.Ground, foot.X) && streamed.Time > streamed.Log.back().Time &&
+          streamed.Time <= streamed.Log.back().Time + live.Dt + 1e-10 &&
+          Near(-streamed.Touchdown.Vel.Z, streamed.VerticalSpeed, 1e-10),
+          "terminal pose and velocity are from the contact substep");
+
     // clean flights with the map: every one lands safely near the target
     int cleanSafe = 0;
     double worstMiss = 0.0;
@@ -159,7 +224,7 @@ int main()
     Check(cleanSafe == 50, "clean flights land safely");
     Check(worstMiss < 40.0, "clean flights land near the target");
 
-    // HAKUTO-R in 6-DOF: the latch rule rejects the range at the cliff and cuts the engine far above the ground
+    // The latch rejects a valid reading at the cliff.
     int latchCrash = 0;
     double lowestCut = 1e9;
     for (unsigned seed = 1; seed <= 50; seed++)
@@ -171,7 +236,7 @@ int main()
     }
     cout << "  latch on a 40 m cliff: " << latchCrash << " of 50 crashed, engine cut at least " << lowestCut << " m up" << endl;
     // after rejecting the range it flies on the IMU alone, so the cut height wanders around 40 m
-    Check(latchCrash == 50 && lowestCut > 20.0, "the latch rule still reproduces the HAKUTO-R failure");
+    Check(latchCrash == 50 && lowestCut > 20.0, "the latch cuts thrust prematurely over the cliff");
 
     // the proposed setups through the same cliff, and through one the map left out.
     // Beam 2 alone (set D) also checks that a jump is judged on the beam geometry when it happened:

@@ -1,5 +1,3 @@
-// descent.h
-
 #pragma once
 
 struct Descent

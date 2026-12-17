@@ -1,4 +1,3 @@
-// vec3.h
 // 3-vectors and unit quaternions for the 6-DOF model.
 // Frames: inertial x is downrange, y crossrange, z up. Body z is the thrust axis and body x points forward.
 // A quaternion takes body-frame vectors into the inertial frame: v_inertial = Rotate(q, v_body).

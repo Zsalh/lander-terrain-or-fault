@@ -1,6 +1,3 @@
-// test_identical.cpp
-// the cliff world and the fault world give the lander the exact same readings
-
 #include <cmath>
 #include <iostream>
 #include "../src/experiments/scenarios.h"
@@ -52,7 +49,7 @@ int main()
         cout << "identical readings: FAIL (" << bad << " of " << pairs << " pairs differ)" << endl;
     }
 
-    // a test that can never fail proves nothing, so 40 vs 41 m has to be caught
+    // Negative control with unequal jump magnitudes.
     bool caught = !SameReadings(RunSim(CliffWorld(40, 5, 1)), RunSim(FaultWorld(41, 5, 1)));
     if (caught)
     {
