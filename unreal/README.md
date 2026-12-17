@@ -114,11 +114,16 @@ Press **C** twice to return to chase, then **F** to jump to 43 seconds. Watch th
 .\Play.ps1 -Cinematic
 .\Play.ps1 -Record -Scenario 5
 .\Play.ps1 -Record
+.\Play.ps1 -Comparison
 ```
 
 The default smoke run checks the outer and inset triangle centroids against the C++ height function, verifies that dust appears and clears, and captures stills in `Saved/Screenshots/WindowsEditor`. Use `-Smoke -Scenario 0` for the synthetic cliff. Seed 1 also checks forward and backward event navigation and captures the six-second raw range plot.
 
-Recording requires FFmpeg with libx264 on PATH. The silent output runs at 1440 × 810, 60 fps. The offline render clock is independent of interactive frame rate. Each mode overwrites its corresponding output and numbered frames under `Saved`. Allow about 3 GB of scratch space per recording.
+Recording requires FFmpeg with libx264 on PATH. The render clock is independent of the interactive frame rate. Each mode replaces its own output and numbered frames under `Saved`. Allow about 3 GB of scratch space per recording.
+
+The square comparison uses Python 3 with NumPy and Pillow (`python -m pip install numpy pillow`). It renders the seed 1 cliff crossing at 1440 × 1440 and 30 fps. [Comparison.py](Comparison.py) draws each graph from the onboard samples captured alongside the Unreal frames. The clock shows playback speed. The charts zoom in on the jump and final approach, and stop at each vehicle’s first contact. Captions and an instrumental track are included in `Saved/LunarComparison.mp4`.
+
+The other recording modes are silent and run at 1440 × 810 and 60 fps.
 
 - `-Cinematic` renders `Saved/AtlasApproach.mp4`, 18 seconds without instruments. It shows the adaptive vehicle at flight times 0–4 s, 23–27 s and 46–56 s. Each shot plays in real time.
 - `-Record -Scenario 5` renders `Saved/AtlasDescent.mp4`, a captioned 35-second controller comparison. The middle 36 simulated seconds play at 6×. Plain `-Record` renders the synthetic cliff to `Saved/LunarDescent.mp4`.

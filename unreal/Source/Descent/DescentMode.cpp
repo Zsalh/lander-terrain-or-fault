@@ -9,6 +9,7 @@
 #include "InputCoreTypes.h"
 #include "UnrealClient.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
 #include "experiments/scenarios.h"
 #include "experiments/runner.h"
 
@@ -323,14 +324,47 @@ void ADescentMode::RecordFrame()
 {
     if (++CaptureIndex < 0) return;
     const bool Film = FParse::Param(FCommandLine::Get(), TEXT("DescentFilm"));
-    const int Frames = 60*(Film ? 18 : 35);
+    const bool Compare = FParse::Param(FCommandLine::Get(), TEXT("DescentCompare"));
+    const int Frames = Compare ? 1350 : 60*(Film ? 18 : 35);
     if (CaptureIndex >= Frames)
     {
         if (Finished || (Film && Lanes[1].Contact)) UE_LOG(LogTemp, Display, TEXT("Descent recording complete"));
         FPlatformMisc::RequestExit(false);
         return;
     }
-    const double T = CaptureIndex / 60.;
+    const double T = CaptureIndex / (Compare ? 30. : 60.);
+    if (Compare)
+    {
+        Clean=true;
+        ShowBeams=T<15.;
+        const double Clock=T<3 ? T : T<11 ? 3+.25*(T-3) : T<15 ? 5+T-11 :
+            T<21 ? 9+6*(T-15) : T<27 ? 45+T-21 : T<31 ? 51+.5*(T-27) :
+            T<34 ? 53+T-31 : T<38 ? 56+.4*(T-34) : 57.6+T-38;
+        Orbit=.24*FMath::Sin(T*.21);
+        Zoom=.90+.10*FMath::SmoothStep(21.,26.,T);
+        Seek(Clock);
+        // Flush once after the final sample so readers never race a frame append.
+        static FString Data;
+        if(CaptureIndex==0) Data.Reset();
+        for(int Side=0;Side<2;++Side)
+        {
+            const auto& Lane=Lanes[Side];
+            const auto& R=Lane.Simulation->Result();
+            const auto& S=Lane.Sample;
+            Data+=FString::Printf(TEXT("%d,%d,%.6f,%.6f,%.5f,%.5f,%.5f,%.5f,%.5f,%d,%d,%d,%.5f\n"),
+                CaptureIndex,Side,Time,Lane.Contact ? R.Time : S.Time,
+                Lane.Contact ? 0. : S.AglTrue,S.Trace.Primary,S.Trace.Forward,S.Trace.KalmanAgl,
+                Lane.Contact ? R.VerticalSpeed : -S.Vel.Z,S.EngineOn,int(S.State),Lane.Contact,S.AglEst);
+        }
+        if(CaptureIndex==Frames-1 && !FFileHelper::SaveStringToFile(Data,
+            *(FPaths::ProjectSavedDir()/TEXT("Comparison.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+            UE_LOG(LogTemp,Fatal,TEXT("Cannot write comparison telemetry"));
+        int FirstCapture=0;
+        FParse::Value(FCommandLine::Get(),TEXT("FirstCapture="),FirstCapture);
+        if(CaptureIndex>=FirstCapture)
+            FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("pair-%04d.png"),CaptureIndex),false,false);
+        return;
+    }
     const double StartWarp = Case == 5 ? 10. : 8.;
     double Clock = T < StartWarp ? T : T < StartWarp+6 ? StartWarp+6*(T-StartWarp) : T+30;
     if (Film)

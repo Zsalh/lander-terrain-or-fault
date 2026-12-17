@@ -311,6 +311,7 @@ void BuildMoon(UWorld* World, const Terrain& Ground, const GuidanceConfig& Guida
 
     Scatter(Surface,Ground,Guidance.TargetX);
 
+    if(FParse::Param(FCommandLine::Get(),TEXT("DescentCompare"))) return;
     MeshData Zone;
     FVector Aim(Guidance.TargetX,Guidance.TargetY,TerrainHeight(Ground,Guidance.TargetX)+.035);
     for (int i = 0; i < 60; i++)

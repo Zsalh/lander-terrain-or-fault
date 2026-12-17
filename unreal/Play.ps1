@@ -10,6 +10,7 @@ param(
     [switch]$BuildOnly,
     [switch]$Smoke,
     [switch]$Record,
+    [switch]$Comparison,
     [switch]$Cinematic
 )
 $ErrorActionPreference = "Stop"
@@ -28,13 +29,15 @@ if (!$NoBuild) {
     if ($LASTEXITCODE) { throw "Unreal build failed with exit code $LASTEXITCODE" }
 }
 if ($BuildOnly) { return }
-if ($Cinematic) { $Record = $true; $Scenario = 5 }
+if ($Comparison) { $Record = $true; $Scenario = 0; $View = 0; $Cinematic = $false }
+elseif ($Cinematic) { $Record = $true; $Scenario = 5 }
 elseif ($Record -and !$PSBoundParameters.ContainsKey('Scenario')) { $Scenario = 0 }
 $options = @("`"$project`"", '-game', '-windowed', '-ResX=1440', '-ResY=810', '-NoSplash', '-NoLiveCoding',
              "-Scenario=$Scenario", "-FlightSeed=$Seed", "-FlightTime=$Time", "-FlightView=$View")
 if ($Fly) { $options += '-Fly' }
 if ($RawMap) { $options += '-RawMap' }
 if ($Cinematic) { $options += '-DescentFilm' }
+if ($Comparison) { $options += '-DescentCompare' }
 if ($Smoke -or $Record) {
     $options += @('-RenderOffscreen', '-ForceRes', '-unattended', '-nosound')
     if ($Record) {
@@ -51,7 +54,10 @@ if ($Smoke -or $Record) {
     if (!(Select-String -Path "$PSScriptRoot\Saved\Logs\Descent.log" -SimpleMatch $success -Quiet)) {
         throw 'Flight did not complete. See Saved/Logs/Descent.log'
     }
-    if ($Record) {
+    if ($Comparison) {
+        & python "$PSScriptRoot\Comparison.py"
+        if ($LASTEXITCODE) { throw 'Comparison encoding failed.' }
+    } elseif ($Record) {
         $frames = "$PSScriptRoot\Saved\Screenshots\WindowsEditor"
         $video = "$PSScriptRoot\Saved\LunarDescent.mp4"
         if ($Scenario -eq 5) { $video = "$PSScriptRoot\Saved\AtlasDescent.mp4" }
