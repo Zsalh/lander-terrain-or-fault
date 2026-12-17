@@ -1,24 +1,26 @@
 # Terrain change or sensor fault?
 
-A lunar lander’s altimeter suddenly reads **40 m higher**. Did the ground drop away, or did the sensor fail? I built a C++ simulator to put that decision in the flight loop.
+I built this C++ lunar lander simulator to answer one question. **If the altimeter suddenly reads 40 m higher, how can the lander tell a cliff from a faulty sensor?**
 
 ![Simulated lander braking above Atlas Crater and touching down in Unreal Engine](docs/atlas-descent.webp)
 
-*Atlas Crater, northwest rim. Three excerpts from my six-degree-of-freedom simulation at 2.5× speed.*
+*Atlas Crater, northwest rim. Three moments from a simulated descent at 2.5x speed.*
 
 [Fly in Unreal](unreal/README.md) · [Reproduce the study](docs/study.md) · [Lunar data and imagery](data/README.md)
 
 ## Why one beam falls short
 
-[HAKUTO-R Mission 1](https://www.ispace-inc.com/2023/05/26/ispace-announces-results-of-the-hakuto-r-mission-1-lunar-landing/) rejected valid altitude readings after crossing a crater rim. I wondered whether a better filter could have spotted the mistake.
+[HAKUTO-R Mission 1](https://www.ispace-inc.com/2023/05/26/ispace-announces-results-of-the-hakuto-r-mission-1-lunar-landing/) rejected valid altitude readings after crossing a crater rim. By the time the lander thought it was on the surface, it was still about 5 km up.
 
-I [ran the same descent twice](tests/test_identical.cpp), once over a 40 m cliff and once over flat ground with a +40 m sensor bias. The single beam gave me the same readings both times.
+The [first test](tests/test_identical.cpp) flies the same descent twice. In one run, the ground drops 40 m. In the other, the altimeter starts reading 40 m too high over flat ground. The readings match, right down to the simulated noise.
 
-## How I handle the jump
+## Two ways to handle the jump
 
-My latch controller permanently rejects the beam after the first confirmed jump. My adaptive controller checks for a frozen signal, compares the jump with a terrain map and looks for an earlier crossing on a forward beam.
+The **latch controller** stops using the altimeter after the first confirmed jump. From then on, it relies on its inertial estimate.
 
-When the evidence conflicts, I keep both heights in play. I brake for the closer surface and wait for both estimates to agree before cutting thrust.
+The **adaptive controller** checks whether the reading has frozen, whether the map shows a drop and whether a forward beam saw the edge first.
+
+If the clues disagree, the lander brakes as though the ground is closer. It keeps the engine running until both estimates put the surface within reach.
 
 ![The latch cuts thrust 38 m above the ground. Descent speed climbs above 11 m/s while the adaptive flight stays below 1 m/s.](out/figures/final_approach.png)
 
@@ -26,7 +28,7 @@ When the evidence conflicts, I keep both heights in play. I brake for the closer
 
 ## What changed at touchdown
 
-I ran 2,000 trials per case with seeds held out from tuning. I counted a landing as safe within 3 m/s vertically, 1 m/s horizontally and 10° of tilt.
+Each case ran 2,000 times with random seeds held out from tuning. A safe touchdown required speeds at or below 3 m/s vertically and 1 m/s horizontally, with no more than 10 degrees of tilt.
 
 | Safe landings | Single-beam latch | Adaptive with map and two beams |
 |---|---:|---:|
@@ -34,7 +36,7 @@ I ran 2,000 trials per case with seeds held out from tuning. I counted a landing
 | +40 m sensor bias | 1,644 / 2,000 | 2,000 / 2,000 |
 | Frozen altimeter | 1,945 / 2,000 | 2,000 / 2,000 |
 
-Then I removed the cliff from the map. My controller could leave the cause unresolved and still land safely in all 2,000 runs. That caution came at a cost. Median propellant use rose from **36 to 57 kg** and median descent time from **52 to 94 seconds**.
+**What if the map misses the cliff?** The adaptive controller still landed safely in all 2,000 runs. Braking early bought time, but median fuel use rose from **36 to 57 kg** and median descent time from **52 to 94 seconds**.
 
 [Full results](docs/flight-results.csv) · [Atlas terrain trials](data/README.md#reproduce-the-checks) · [Mission context and research](docs/related_work.md)
 

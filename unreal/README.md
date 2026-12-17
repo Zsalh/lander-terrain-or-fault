@@ -1,6 +1,6 @@
 # Lunar Descent
 
-I run both six-degree-of-freedom flights on the same simulation clock. On the left, the latch controller permanently rejects the first suspect beam. On the right, the adaptive controller compares the map and the forward beam. Unreal runs the C++ flight loop directly. The terrain and imagery ship with the project.
+Both six-degree-of-freedom flights share a clock. On the left, the latch controller discards the altimeter after the first confirmed jump. On the right, the adaptive controller compares the map and the forward beam. Unreal runs the C++ flight loop directly. The terrain and imagery ship with the project.
 
 ![Atlas Crater approach with telemetry and landing map](../docs/atlas.png)
 
@@ -136,4 +136,4 @@ Recording requires FFmpeg with libx264 on PATH. The silent output runs at 1440 �
 - [Contact replay](../src/truth/contact.cpp) starts from the final pose, velocity, mass and body rates. A fixed 480 Hz model applies lunar gravity, four spring-damper loads, finite strut travel and hull contact with friction. The struts have different assumed failure strokes to represent uneven collapse. Loose hardware, antenna flex and impact dust are visual approximations. The replay illustrates a possible structural response and does not predict damage or change the touchdown score.
 - [Ejecta](Source/Descent/Ejecta.cpp) uses the last 1.25 s of logged poses and commands. The plume axis intersects the same terrain as the altimeter. Optical density increases with thrust and proximity. Dust fans travel on low ballistic arcs under 1.62 m/s² gravity. This visual approximation adds no forces or sensor obscuration.
 - [Vehicle rendering](Source/Descent/VehicleView.cpp) uses cubic position interpolation with velocity and spherical Bézier attitude interpolation with body rates. The display recasts beam graphics at the interpolated pose while sensor readouts retain their 10 Hz cadence. Camera motion and dust follow simulation time through pause and rewind. Wheel zoom and orbit controls ease in real time.
-- The included Unreal materials were built with [Materials.py](Materials.py) via the editor Python commandlet. The original Ascent project is unchanged. Its HUD layout and vacuum exhaust were visual references.
+- The included Unreal materials were built with [Materials.py](Materials.py) via the editor Python commandlet. The surface materials use [LROC imagery](../data/README.md#orbital-photography).

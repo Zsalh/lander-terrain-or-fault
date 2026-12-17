@@ -1,6 +1,6 @@
 # Reproducing the descent study
 
-I use the same [C++ flight loop](../src/experiments/flight.cpp) in the offline study and the [Unreal simulator](../unreal/README.md). The study runs without a graphics engine. It needs a C++17 compiler and CMake 3.16 or newer. Python 3 and Matplotlib are only required for the plots.
+The offline study and the [Unreal simulator](../unreal/README.md) share a [C++ flight loop](../src/experiments/flight.cpp). The study runs without a graphics engine. It needs a C++17 compiler and CMake 3.16 or newer. Python 3 and Matplotlib are only required for the plots.
 
 ### Build and test
 
@@ -24,7 +24,7 @@ python analysis/plots.py out/validation
 
 In PowerShell, create the directory with `New-Item -ItemType Directory -Force out/validation` and use `./build/study.exe` after the MinGW build. To run the original 200 development seeds, use `./build.ps1 study` or run the CMake-built `study` without arguments after creating `out/`.
 
-The [published table](flight-results.csv) is the CSV output from experiment E13, `e13_flight.csv`, using GCC 13.2 and seeds 1001–3000. I used seeds 1–200 during development. Changing the random seed tests different noise and parameter draws within the same model. It leaves the vehicle design and terrain geometry fixed.
+The [published table](flight-results.csv) is the CSV output from experiment E13, `e13_flight.csv`, using GCC 13.2 and seeds 1001–3000. Development runs used seeds 1–200. Changing the random seed tests different noise and parameter draws within the same model. It leaves the vehicle design and terrain geometry fixed.
 
 ### Read the results
 
@@ -39,7 +39,7 @@ The [published table](flight-results.csv) is the CSV output from experiment E13,
 
 **A** uses an IMU and one beam. **B** adds a range history for detecting freezes. **C** adds a map to B. **D** adds a forward beam to B. **E** uses both. The latch baseline uses A. Comparing it with E changes both the available measurements and the decision policy. The other rows separate their effects.
 
-In E13 I start 600 m above the upper surface with 30 m/s of lateral speed. The synthetic cliff lies 150 m downrange. The bias and freeze begin at 5 s on flat ground. The scorer checks the velocity and tilt limits at first contact. An unmapped cliff uses the same physical step with the feature removed from the onboard map. Median time and fuel comparisons use the two E rows for mapped and unmapped cliffs.
+In E13 the lander starts 600 m above the upper surface with 30 m/s of lateral speed. The synthetic cliff lies 150 m downrange. The bias and freeze begin at 5 s on flat ground. The scorer checks the velocity and tilt limits at first contact. An unmapped cliff uses the same physical step with the feature removed from the onboard map. Median time and fuel comparisons use the two E rows for mapped and unmapped cliffs.
 
 ### Interpreting the figures
 
