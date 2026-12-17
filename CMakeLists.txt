@@ -22,6 +22,7 @@ add_library(core STATIC
     src/truth/descent.cpp
     src/truth/terrain.cpp
     src/truth/vehicle.cpp
+    src/truth/contact.cpp
     src/sensors/noise.cpp
     src/sensors/imu.cpp
     src/sensors/imu3.cpp
@@ -75,4 +76,5 @@ lander_test(onboard onboard)
 lander_test(control closed)
 lander_test(6dof closed)
 lander_test(atlas closed)
+lander_test(contact core)
 set_tests_properties(atlas PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")

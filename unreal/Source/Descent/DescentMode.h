@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "experiments/flight.h"
+#include "truth/contact.h"
 #include "DescentMode.generated.h"
 
 class ACameraActor;
@@ -18,6 +19,12 @@ struct FDescentLane
     UProceduralMeshComponent* Plume = nullptr;
     UProceduralMeshComponent* Beams = nullptr;
     UProceduralMeshComponent* Dust = nullptr;
+    UProceduralMeshComponent* Struts = nullptr;
+    UProceduralMeshComponent* Dish = nullptr;
+    UProceduralMeshComponent* Bell = nullptr;
+    UProceduralMeshComponent* Fragments = nullptr;
+    ImpactReplay Replay;
+    double GearStamp = -2;
     FlightRow Sample{};
     bool Contact = false;
     double AlertTime = -1;
@@ -26,6 +33,7 @@ struct FDescentLane
     void Build(UWorld* World, int Side, const VehicleParams& Vehicle);
     void Update(double Time, const class ADescentMode& Mode);
     void Ejecta(double Time, const class ADescentMode& Mode);
+    void Structure(double Time, const class ADescentMode& Mode);
 };
 
 void BuildMoon(UWorld* World, const Terrain& Ground, const GuidanceConfig& Guidance, AActor*& Surface);

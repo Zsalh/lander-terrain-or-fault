@@ -55,7 +55,7 @@ if ($Smoke -or $Record) {
         $frames = "$PSScriptRoot\Saved\Screenshots\WindowsEditor"
         $video = "$PSScriptRoot\Saved\LunarDescent.mp4"
         if ($Scenario -eq 5) { $video = "$PSScriptRoot\Saved\AtlasDescent.mp4" }
-        $count = 1860
+        $count = 2100
         $prefix = 'descent'
         if ($Cinematic) {
             $count = 1080

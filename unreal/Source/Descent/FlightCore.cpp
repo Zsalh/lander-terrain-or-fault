@@ -3,6 +3,7 @@
 #include "truth/descent.cpp"
 #include "truth/terrain.cpp"
 #include "truth/vehicle.cpp"
+#include "truth/contact.cpp"
 #include "sensors/noise.cpp"
 #include "sensors/imu.cpp"
 #include "sensors/imu3.cpp"

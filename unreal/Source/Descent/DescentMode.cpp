@@ -94,6 +94,8 @@ void ADescentMode::ResetFlights()
         FDescentLane& Lane = Lanes[i];
         Lane.Simulation = MakeUnique<FlightSession>(S, Cfg, ControlConfig{}, Config);
         Lane.AlertTime = Lane.CutTime = -1;
+        Lane.Replay.States.clear();
+        Lane.GearStamp = -2;
     }
     Duration = Case == 3 || Case == 5 ? 100 : 60;
     Seek(0);
@@ -112,8 +114,11 @@ void ADescentMode::AdvanceLane(int Side)
             Side ? 'B' : 'A',Row.Time,Row.Trace.Onset,Row.Trace.Alert,Row.Trace.Changed,int(Row.State),
             Row.Trace.Cut,int(Row.MapVote),int(Row.TimingVote),Row.Frozen);
     if (R.Landed)
+    {
+        Lane.Replay.Build(R.Touchdown,Config.Vehicle,Ground);
         UE_LOG(LogTemp, Display, TEXT("Flight %s seed %d case %d contact %.2f s | %.3f m/s vertical | cut %.2f m | safe %d"),
             Side ? TEXT("Fusion") : TEXT("Latch"), Seed, Case, R.Time, R.VerticalSpeed, R.CutoffAgl, R.Safe);
+    }
 }
 
 // Step to the nearest actual controller event across the visible flights.
@@ -153,12 +158,13 @@ void ADescentMode::Seek(double Seconds)
         const FlightResult& R = Lanes[Side].Simulation->Result();
         while (!R.Landed && (R.Log.empty() || R.Log.back().Time < Time))
             AdvanceLane(Side);
-        Last = FMath::Max(Last, R.Landed ? R.Time : 200.);
+        Last = FMath::Max(Last, R.Landed ? R.Time + ImpactReplay::Seconds : 200.);
     }
     Time = FMath::Min(Time, Last);
     Finished = Time >= Last;
     if (Finished) Playing = false;
-    while (Time > Duration - 1 && !Finished && Duration < 200) Duration += 20;
+    while (Time > Duration - 1 && !Finished && Duration < 200) Duration += 10;
+    if (Last < 200.) Duration = Last;
     Duration = FMath::Max(Duration, Time);
     for (FDescentLane& Lane : Lanes)
         Lane.Update(Time, *this);
@@ -277,6 +283,21 @@ void ADescentMode::Tick(float DeltaSeconds)
             FScreenshotRequest::RequestScreenshot(TEXT("dust.png"), false, false);
         }
         if (Frame == 154) { Clean = false; Seek(200); }
+        if (Case==0 && Seed==1)
+        {
+            if (Frame==155) Seek(Lanes[0].Simulation->Result().Time+.45);
+            if (Frame==159)
+            {
+                if (!Lanes[0].Dust->IsVisible() || !Lanes[0].Fragments->IsVisible() ||
+                    Lanes[1].Fragments->IsVisible() || Lanes[1].Replay.HullTime>=0)
+                    UE_LOG(LogTemp,Fatal,TEXT("Impact response failed"));
+                FScreenshotRequest::RequestScreenshot(TEXT("strike.png"),false,false);
+            }
+            if (Frame==160) Seek(3.);
+            if (Frame==161 && Lanes[0].Fragments->IsVisible())
+                UE_LOG(LogTemp,Fatal,TEXT("Fragments persisted after rewind"));
+            if (Frame==162) Seek(200);
+        }
         if (Frame == 170)
         {
             if (Case==5 && Seed==1 && Config.MapCompensation && Lanes[1].Dust->IsVisible())
@@ -302,7 +323,7 @@ void ADescentMode::RecordFrame()
 {
     if (++CaptureIndex < 0) return;
     const bool Film = FParse::Param(FCommandLine::Get(), TEXT("DescentFilm"));
-    const int Frames = 60*(Film ? 18 : 31);
+    const int Frames = 60*(Film ? 18 : 35);
     if (CaptureIndex >= Frames)
     {
         if (Finished || (Film && Lanes[1].Contact)) UE_LOG(LogTemp, Display, TEXT("Descent recording complete"));

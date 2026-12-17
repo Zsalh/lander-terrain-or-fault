@@ -10,7 +10,8 @@
 void FDescentLane::Ejecta(double Time, const ADescentMode& Mode)
 {
     const auto& Result=Simulation->Result();
-    if (Sample.AglTrue>19. || (Contact && Time-Result.Time>1.25))
+    const double Strike=Contact && Replay.HullTime>=0 ? Time-Result.Time-Replay.HullTime : -1.;
+    if (Sample.AglTrue>19. || (Contact && Time-Result.Time>1.25 && (Strike<0 || Strike>2.8)))
     {
         Dust->SetVisibility(false);
         return;
@@ -63,6 +64,35 @@ void FDescentLane::Ejecta(double Time, const ADescentMode& Mode)
                              100.*(P+Along+Across),100.*(P-Along+Across)});
             UVs.Append({{0,0},{1,0},{1,1},{0,1}});
             for(int i=0;i<4;++i) Colors.Add({float(.32*Density),Shade,SeedPhase,1});
+            Indices.Append({Id,Id+1,Id+2,Id,Id+2,Id+3});
+        }
+    }
+    // A hull strike throws a second, wider fan even when the engine is off.
+    if(Strike>=0 && Strike<=2.8)
+    {
+        FRandomStream R(1821);
+        const double Severity=FMath::Clamp(Result.VerticalSpeed/11.,.15,1.4);
+        for(int k=0;k<640;++k)
+        {
+            const double A=R.FRandRange(0.,6.283185);
+            const double Speed=Severity*R.FRandRange(1.4,9.8);
+            const double Up=Severity*R.FRandRange(.32,2.48);
+            const float Phase=R.FRand(), Shade=R.FRandRange(.34,.84);
+            const double T=Strike-.085*Phase;
+            if(T<0) continue;
+            const FVector D(FMath::Cos(A),FMath::Sin(A),0);
+            FVector P=FVector(Result.Touchdown.Pos.X,Result.Touchdown.Pos.Y,0)+(.55+T*Speed)*D;
+            P.Z=TerrainHeight(Mode.Ground,Result.Touchdown.Pos.X,Result.Touchdown.Pos.Y)+.08+T*(Up-.81*T);
+            if(P.Z<TerrainHeight(Mode.Ground,P.X,P.Y)) continue;
+            const double Spread=.12+T*(.23+.18*Phase);
+            FVector U=(D+FVector(0,0,(Up-1.62*T)/Speed)).GetSafeNormal();
+            FVector V=((P-Eye)^U).GetSafeNormal()*Spread;
+            U*=Spread*(1.5+Phase);
+            int Id=Vertices.Num();
+            Vertices.Append({100.*(P-U-V),100.*(P+U-V),100.*(P+U+V),100.*(P-U+V)});
+            UVs.Append({{0,0},{1,0},{1,1},{0,1}});
+            const double Density=.61*Severity*(1.-FMath::SmoothStep(1.,2.8,T))/(1.+2.5*T);
+            for(int j=0;j<4;++j) Colors.Add({float(Density),Shade,Phase,1});
             Indices.Append({Id,Id+1,Id+2,Id,Id+2,Id+3});
         }
     }

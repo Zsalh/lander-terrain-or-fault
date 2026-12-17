@@ -6,6 +6,7 @@ $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force build, out | Out-Null
 
 $core = @(
+    "src/truth/contact.cpp",
     "src/math/vec3.cpp", "src/truth/descent.cpp", "src/truth/terrain.cpp", "src/truth/vehicle.cpp",
     "src/sensors/noise.cpp", "src/sensors/imu.cpp", "src/sensors/imu3.cpp", "src/sensors/range.cpp",
     "src/sensors/slantrange.cpp", "src/sensors/terrainmap.cpp",
@@ -35,8 +36,9 @@ Build "test_onboard" ($onboard + "tests/test_onboard.cpp")
 Build "test_control" ($closed + "tests/test_control.cpp")
 Build "test_6dof" ($closed + "tests/test_6dof.cpp")
 Build "test_atlas" ($closed + "tests/test_atlas.cpp")
+Build "test_contact" ($core + "tests/test_contact.cpp")
 
-foreach ($t in "test_identical", "test_filter", "test_decision", "test_discriminator", "test_onboard", "test_control", "test_6dof", "test_atlas") {
+foreach ($t in "test_identical", "test_filter", "test_decision", "test_discriminator", "test_onboard", "test_control", "test_6dof", "test_atlas", "test_contact") {
     & "./build/$t.exe"
     if ($LASTEXITCODE -ne 0) { throw "$t failed" }
 }

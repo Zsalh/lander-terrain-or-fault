@@ -149,6 +149,11 @@ struct Display
         const auto& Guidance=Sim.Config.Guidance;
         FVector2D Aim(Guidance.TargetX,Guidance.TargetY);
         FVector Foot=Lane.Craft->GetActorTransform().TransformPosition({0,0,-100.*Sim.Config.Vehicle.LegOffset})*.01;
+        if (Lane.Contact)
+        {
+            const Vec3 Scored=FootPosition(Lane.Simulation->Result().Touchdown,Sim.Config.Vehicle);
+            Foot={Scored.X,Scored.Y,Scored.Z};
+        }
         FVector2D Now(Foot.X,Foot.Y);
         const double Range=(Now-Aim).Size();
         // Hold the handoff overview, then zoom with height above the site.
@@ -504,7 +509,7 @@ struct Display
              Sim.Finished ? TEXT("END") : Warp ? TEXT("6x") : TEXT("1x")),18,White,true);
         if (!Sim.Single) Rect(719,64,2,H-64,Night);
         Rect(0,H-97,1440,97,Night);
-        Rect(0,H-97,1440*Sim.Time/60.,3,White);
+        Rect(0,H-97,1440*FMath::Min(1.,Sim.Time/65.),3,White);
         FString Caption;
         const FDescentLane& A = Sim.Lanes[0];
         const FDescentLane& B = Sim.Lanes[1];

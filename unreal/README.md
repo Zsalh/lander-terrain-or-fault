@@ -82,7 +82,7 @@ values. **H**, recording and cinematic mode all hide the live plots.
 
 From the paused opening view press **1**, **C**, **J**, then **Space**. The forward beam crosses the edge before the primary beam. The dots on the profile view mark the spacecraft at long range. The colored rays end at the true geometric intersections, while the range readouts include sensor noise and any planted fault. A tilted beam can see the lower surface before the footpads pass the edge.
 
-Press **C** twice to return to chase, then **F** to jump to 43 seconds. Watch the difference between true height above ground (AGL) and the estimate each controller uses. The latch rule can report a negative estimate after it cuts thrust. Each flight holds its contact pose when it ends. The result banner uses the scored vertical speed, time and horizontal miss at the exact physics step of contact.
+Press **C** twice to return to chase, then **F** to jump to 43 seconds. Watch the difference between true height above ground (AGL) and the estimate each controller uses. The latch rule can report a negative estimate after it cuts thrust. Playback continues for five seconds after the last contact. The result banner uses the scored vertical speed, time and horizontal miss at the exact physics step of contact.
 
 ![Full descent and cutoff clearance for the 40 m cliff](../docs/altitude_contact.png)
 
@@ -121,7 +121,7 @@ The default smoke run checks the outer and inset triangle centroids against the 
 Recording requires FFmpeg with libx264 on PATH. The silent output runs at 1440 × 810, 60 fps. The offline render clock is independent of interactive frame rate. Each mode overwrites its corresponding output and numbered frames under `Saved`. Allow about 3 GB of scratch space per recording.
 
 - `-Cinematic` renders `Saved/AtlasApproach.mp4`, 18 seconds without instruments. It shows the adaptive vehicle at flight times 0–4 s, 23–27 s and 46–56 s. Each shot plays in real time.
-- `-Record -Scenario 5` renders `Saved/AtlasDescent.mp4`, a captioned 31-second controller comparison. The middle 36 simulated seconds play at 6×. Plain `-Record` renders the synthetic cliff to `Saved/LunarDescent.mp4`.
+- `-Record -Scenario 5` renders `Saved/AtlasDescent.mp4`, a captioned 35-second controller comparison. The middle 36 simulated seconds play at 6×. Plain `-Record` renders the synthetic cliff to `Saved/LunarDescent.mp4`.
 
 ![Engine-driven dust on final approach](../docs/atlas_dust.png)
 
@@ -132,7 +132,8 @@ Recording requires FFmpeg with libx264 on PATH. The silent output runs at 1440 �
 - The state badge reports the onboard decision. The residual is the primary beam's apparent height minus predicted height. When the controller brackets altitude, the lower and upper estimates replace the residual in the readout. A safe touchdown requires vertical speed at most 3 m/s, horizontal speed at most 1 m/s and tilt at most 10 degrees.
 - In the five synthetic scenarios, the C++ flat or stepped surface determines ray intersections and contact at the footpad reference point. The cliff is 40 m high at x = 150 m and the target is at x = 505 m. Distant hills and rocks are decorative in these cases. The latch rule is a simplified baseline inspired by HAKUTO-R.
 - When a vehicle makes contact the HUD shows zero true clearance and holds the last 10 Hz onboard estimate. The comparison uses the last estimate available at contact, up to 0.1 s old.
-- [Atlas imagery and terrain](../data/README.md) combine a 4096 × 4096 LROC crop with the SLDEM2015 surface. Synthetic craters in the landing inset affect both ray and pad intersections. Rock clusters and fine texturing are visual only. The first pad center to reach the mesh ends the flight. There is no post-impact settling or damage model.
+- [Atlas imagery and terrain](../data/README.md) combine a 4096 × 4096 LROC crop with the SLDEM2015 surface. Synthetic craters in the landing inset affect both ray and pad intersections. Rock clusters and fine texturing are visual only. The first pad center to reach the mesh ends the scored flight.
+- [Contact replay](../src/truth/contact.cpp) starts from the final pose, velocity, mass and body rates. A fixed 480 Hz model applies lunar gravity, four spring-damper loads, finite strut travel and hull contact with friction. The struts have different assumed failure strokes to represent uneven collapse. Loose hardware, antenna flex and impact dust are visual approximations. The replay illustrates a possible structural response and does not predict damage or change the touchdown score.
 - [Ejecta](Source/Descent/Ejecta.cpp) uses the last 1.25 s of logged poses and commands. The plume axis intersects the same terrain as the altimeter. Optical density increases with thrust and proximity. Dust fans travel on low ballistic arcs under 1.62 m/s² gravity. This visual approximation adds no forces or sensor obscuration.
 - [Vehicle rendering](Source/Descent/VehicleView.cpp) uses cubic position interpolation with velocity and spherical Bézier attitude interpolation with body rates. The display recasts beam graphics at the interpolated pose while sensor readouts retain their 10 Hz cadence. Camera motion and dust follow simulation time through pause and rewind. Wheel zoom and orbit controls ease in real time.
 - The included Unreal materials were built with [Materials.py](Materials.py) via the editor Python commandlet. The original Ascent project is unchanged. Its HUD layout and vacuum exhaust were visual references.
